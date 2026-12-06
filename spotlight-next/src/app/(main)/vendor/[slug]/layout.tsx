@@ -29,10 +29,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   if (!vendor) return { title: FALLBACK_TITLE, description: FALLBACK_DESCRIPTION, alternates };
 
-  // Free vendor with nothing listed yet: keep out of search engines.
+  // Business with nothing listed yet (free or paid): keep out of search engines.
   const { data: listed } = await supabase.rpc("vendor_is_listed", { p_vendor_id: vendor.id });
   if (listed === false) {
-    return { title: "Business setting up | Spotlight Directories", alternates, robots: { index: false, follow: false } };
+    return { title: "Page not found | Spotlight Directories", alternates, robots: { index: false, follow: false } };
   }
 
   const locationBit = vendor.state ? ` in ${vendor.state}` : "";

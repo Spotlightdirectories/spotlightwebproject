@@ -16,6 +16,7 @@ type Progress = { code: string | null; signed_up: number; qualified: number; rew
 export default function ReferralCard() {
   const [p, setP] = useState<Progress | null>(null);
   const [copied, setCopied] = useState(false);
+  const [panel, setPanel] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -27,7 +28,31 @@ export default function ReferralCard() {
   }, []);
 
   if (!p || !p.code) return null;
-  if (!p.eligible_plan && !p.reward_granted) return null; // paid vendors do not see this
+  const rewardsGiven = p.rewards_given || 0;
+  // Reward card: free vendors, and vendors who have earned the first reward.
+  // Everyone else (paid vendors, or both rewards earned) sees the partner nudge.
+  const showReward = (p.eligible_plan && rewardsGiven < 2) || rewardsGiven === 1;
+  if (!showReward) {
+    return (
+      <div className="vd-card" style={{ marginBottom: 16 }}>
+        <p className="vd-card-label">Earn money by referring vendors</p>
+        <h3 style={{ margin: "6px 0" }}>Earn 20% on every paid vendor you refer.</h3>
+        {!panel ? (
+          <button type="button" className="vd-trial-upgrade-btn" onClick={() => setPanel(true)}>Become a partner</button>
+        ) : (
+          <>
+            <p style={{ margin: "0 0 10px", fontSize: 14 }}>
+              Apply as a partner to earn a commission of 20% on a referred vendor&apos;s first payment, and 10% each time their plan renews. Our team reviews applications within 2 to 5 business days.
+            </p>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <a href="/partner-program" className="vd-trial-upgrade-btn" style={{ textDecoration: "none" }}>Continue to partner sign-up</a>
+              <button type="button" className="vd-input" style={{ cursor: "pointer" }} onClick={() => setPanel(false)}>Not now</button>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
 
   const link = `${SITE_URL}/getlisted?vref=${p.code}`;
   const target = p.rewards_given >= 1 ? 10 : 5;

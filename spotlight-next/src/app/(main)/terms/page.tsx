@@ -44,7 +44,7 @@ export default function TermsPage() {
           <p>We are not responsible for delivery, loss, damage, or delays related to goods or services provided by vendors or third parties.</p>
 
           <h2>9. Fees and Payments</h2>
-          <p>Some services may require payment. Payments are non-refundable except in cases of duplicate charges or verified service failure.</p>
+          <p>Some services may require payment. Refunds are available within 7 days of payment. After 7 days, payments are non-refundable, except in cases of duplicate charges or verified service failure.</p>
 
           <h2>10. Intellectual Property</h2>
           <p>All platform content belongs to Spotlight Digital Services Ltd. Vendor content remains owned by vendors but is licensed to us for display and promotion.</p>

@@ -426,8 +426,8 @@ export default function PaymentPage() {
               <p>
                 You&apos;re upgrading while your current subscription is still active. Your new plan and billing
                 cycle will start <strong>immediately</strong> upon payment, and any unused time remaining on your
-                current plan will be forfeited. Spotlight Directories does not offer refunds for upgrades made
-                before the end of an existing subscription period — all payments are final. See our{" "}
+                current plan will be forfeited. If you ask for a refund within 7 days of this payment, you go back to your
+                previous plan with its unused time. After 7 days, payments are non-refundable. See our{" "}
                 <a href="/disclaimer" target="_blank" rel="noopener noreferrer">Disclaimer</a> for full terms.
               </p>
               <label>

@@ -1,8 +1,8 @@
 "use client";
 
 // ===============================================================
-// 2026-11: a free vendor with no product or service yet is not shown
-// to the public. Visitors see a short "setting up" notice. The owner
+// 2026-12: any business (free or paid) with no product or service yet is not
+// shown to the public. Visitors see a plain "Page not found". The owner
 // (signed in) still sees their full profile so they can finish setup.
 // ===============================================================
 
@@ -34,10 +34,9 @@ export default function UnlistedGate({ ownerAuthId }: { ownerAuthId: string | nu
   }
   return (
     <div style={{ padding: "64px 16px", textAlign: "center", maxWidth: 520, margin: "0 auto" }}>
-      <h1 style={{ fontSize: 24, marginBottom: 12 }}>This business is setting up</h1>
+      <h1 style={{ fontSize: 24, marginBottom: 12 }}>Page not found</h1>
       <p style={{ color: "var(--color-text-muted)", marginBottom: 24 }}>
-        This business has not added its products or services yet. Please check back soon,
-        or explore other businesses in the meantime.
+        We could not find this page. Explore other businesses in the meantime.
       </p>
       <Link href="/discover" style={{ fontWeight: 600 }}>Explore Discover</Link>
     </div>

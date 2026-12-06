@@ -33,6 +33,12 @@ type PaymentRow = {
   vendors: { id: string; name: string | null; email: string | null } | null;
 };
 
+type RefundRow = {
+  id: string; vendor_id: string; plan: string | null; billing_type: string | null; amount: string | null;
+  created_at: string | null; approved_at: string | null;
+  vendors: { name: string | null } | null;
+};
+
 export default function PaymentsTab({ currentRole }: { currentRole: AdminRole }) {
   void currentRole;
 
@@ -56,9 +62,55 @@ export default function PaymentsTab({ currentRole }: { currentRole: AdminRole })
     setPayments(data || []);
   }, []);
 
+  // Confirmed payments still inside the 7-day refund window
+  const [refundable, setRefundable] = useState<RefundRow[] | null>(null);
+  const [refundingId, setRefundingId] = useState<string | null>(null);
+
+  const loadRefundable = useCallback(async () => {
+    const { data } = await adminSupabase
+      .from("vendor_payments")
+      .select("id, vendor_id, plan, billing_type, amount, created_at, approved_at, vendors ( name )")
+      .eq("status", "confirmed")
+      .order("created_at", { ascending: false })
+      .limit(50)
+      .returns<RefundRow[]>();
+    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    setRefundable((data || []).filter((r) => new Date(r.approved_at || r.created_at || 0).getTime() >= cutoff));
+  }, []);
+
   useEffect(() => {
     loadPayments();
-  }, [loadPayments]);
+    loadRefundable();
+  }, [loadPayments, loadRefundable]);
+
+  async function refundPayment(r: RefundRow) {
+    const ok = confirm(
+      `Refund ${r.vendors?.name || "this vendor"}'s ${r.plan || ""} ${r.billing_type || ""} payment?\n\n` +
+      "The vendor goes back to the plan they had before this payment (with its unused time), or to the free plan if they had none. " +
+      "Any commission for this payment that is still pending is cancelled.\n\n" +
+      "This does NOT send any money. You must return the money to the vendor yourself."
+    );
+    if (!ok) return;
+    setRefundingId(r.id);
+    const { data, error } = await (adminSupabase as unknown as {
+      rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: { result: string; plan_now?: string; commissions_cancelled?: number; commissions_not_cancelled?: number } | null; error: { message: string } | null }>;
+    }).rpc("admin_refund_payment", { p_payment_id: r.id });
+    setRefundingId(null);
+    if (error || !data) { alert("Refund failed: " + (error?.message || "no answer")); return; }
+    const msgs: Record<string, string> = {
+      reverted_to_previous_plan: `Done. The vendor is back on their previous plan (${data.plan_now}).`,
+      moved_to_free: "Done. The vendor had no earlier paid plan, so they are now on the free plan.",
+      refund_window_closed: "Not refunded: the 7-day refund window has closed.",
+      not_latest_payment: "Not refunded: this is not the vendor's most recent payment.",
+      not_confirmed: "Not refunded: this payment is not confirmed.",
+      not_found: "Payment not found.",
+    };
+    let m = msgs[data.result] || data.result;
+    if ((data.commissions_not_cancelled || 0) > 0) m += `\n\nNote: ${data.commissions_not_cancelled} commission(s) for this payment were already available or paid and were NOT cancelled. Please handle them with the partner.`;
+    if (data.result === "reverted_to_previous_plan" || data.result === "moved_to_free") m += "\n\nRemember to send the money back to the vendor.";
+    alert(m);
+    loadRefundable();
+  }
 
   async function approvePayment(paymentId: string) {
     if (!confirm("Approve this payment?")) return;
@@ -341,6 +393,38 @@ export default function PaymentsTab({ currentRole }: { currentRole: AdminRole })
                     onClick={() => rejectPayment(p.id)}
                   >
                     Reject
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h1 className="adm-section-heading" style={{ marginTop: 32 }}>Refunds (last 7 days)</h1>
+      <p className="adm-section-note">
+        Confirmed payments are refundable for 7 days. Refunding puts the vendor back on the plan they had before (or the free plan) and cancels any pending commission. It does not move money: return the money yourself.
+      </p>
+      <div className="adm-table-wrap">
+        <table className="adm-table">
+          <thead>
+            <tr><th>Vendor</th><th>Plan</th><th>Billing</th><th>Amount</th><th>Paid on</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {refundable === null && <tr><td colSpan={6} className="adm-empty-cell">Loading…</td></tr>}
+            {refundable !== null && refundable.length === 0 && (
+              <tr><td colSpan={6} className="adm-empty-cell">No confirmed payments in the last 7 days.</td></tr>
+            )}
+            {refundable?.map((r) => (
+              <tr key={r.id}>
+                <td>{r.vendors?.name || "—"}</td>
+                <td>{r.plan || "—"}</td>
+                <td>{r.billing_type || "—"}</td>
+                <td>{r.amount || "—"}</td>
+                <td>{new Date(r.approved_at || r.created_at || 0).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" })}</td>
+                <td>
+                  <button className="adm-btn adm-reject-btn" disabled={refundingId === r.id} onClick={() => refundPayment(r)}>
+                    {refundingId === r.id ? "Working…" : "Refund and revert"}
                   </button>
                 </td>
               </tr>

@@ -90,7 +90,7 @@ export default function DisclaimerPage() {
           <p>Spotlight Directories may remove any listing, and suspend or terminate any account, that violates this section, without prior notice.</p>
 
           <h2>9. Mid-Cycle Plan Upgrades</h2>
-          <p>Vendors are encouraged to upgrade their subscription plan at the end of their current billing cycle. If a vendor chooses to upgrade while a paid subscription is still active, the new plan takes effect immediately and any unused time on the previous plan is forfeited. All such payments are final.</p>
+          <p>Vendors are encouraged to upgrade their subscription plan at the end of their current billing cycle. If a vendor chooses to upgrade while a paid subscription is still active, the new plan takes effect immediately and any unused time on the previous plan is forfeited. If a refund is requested within 7 days of the upgrade payment, the vendor returns to the previous plan with its unused time. After 7 days, payments are non-refundable.</p>
 
           <h2>10. Changes to This Disclaimer</h2>
           <p>We may update this Disclaimer at any time. Continued use of the platform means acceptance of the updated version.</p>

@@ -233,7 +233,7 @@ export default function SettingsTab({ vendor, onVendorUpdate }: Props) {
 
   async function handleCloseAccount() {
     const confirmed = window.confirm(
-      `Are you sure you want to close your account?\n\nYour listing is hidden immediately. You have 14 days to change your mind and restore it. After that the closure is final, and within 30 more days all your data is permanently erased: profile, products, services, photos, videos, documents, contact details and login.\n\nWe keep only subscription invoices and payment receipts, which we must retain for accounting and reporting.\n\nClosing your account does NOT cancel or refund any active subscription. All payments are final.`
+      `Are you sure you want to close your account?\n\nYour listing is hidden immediately. You have 14 days to change your mind and restore it. After that the closure is final, and within 30 more days all your data is permanently erased: profile, products, services, photos, videos, documents, contact details and login.\n\nWe keep only subscription invoices and payment receipts, which we must retain for accounting and reporting.\n\nClosing your account does NOT by itself cancel or refund any active subscription. Refunds are available within 7 days of payment; after 7 days payments are non-refundable.`
     );
     if (!confirmed) return;
 
@@ -441,7 +441,7 @@ export default function SettingsTab({ vendor, onVendorUpdate }: Props) {
           <div className="vd-danger-warning">
             <span>
               Closing your account will immediately disable your vendor access and remove your public profile from
-              Spotlight. Your subscription remains non-refundable and all payments are final.
+              Spotlight. Closing does not cancel or refund your subscription. Refunds are available within 7 days of payment; after 7 days payments are non-refundable.
               <br />
               <br />
               You have 14 days to restore your account. After that the closure is final and cannot be undone.
