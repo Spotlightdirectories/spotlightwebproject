@@ -26,6 +26,7 @@ import ThumbImg from "@/components/ThumbImg";
 import BadgeTip from "@/components/BadgeTip";
 import FounderBadge from "@/components/FounderBadge";
 import { useState, useEffect } from "react";
+import AvailableAt from "@/components/AvailableAt";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getViewingCustomerId } from "@/lib/getViewingCustomerId";
@@ -33,6 +34,7 @@ import styles from "./vendor-product.module.css";
 
 import { insertAnalytics } from "@/lib/analytics";
 interface Product {
+  available_location_ids?: number[] | null;
   id: string;
   slug: string;
   vendor_id: string;
@@ -350,6 +352,7 @@ export default function VendorProductPage() {
         {/* INFO */}
         <div className={styles.vpInfo}>
           <h1>{product.product_name}</h1>
+          <AvailableAt vendorId={product.vendor_id} ids={product.available_location_ids} />
 
           <p className={styles.vpPrice}>
             ₦ {Number(product.price || 0).toLocaleString("en-NG", {

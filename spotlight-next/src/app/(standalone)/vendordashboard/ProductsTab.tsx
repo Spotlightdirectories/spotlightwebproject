@@ -48,6 +48,7 @@ import UpgradePlanModal, { getListingUpgradeMessage } from "@/components/Upgrade
 import SearchableSelect from "@/components/SearchableSelect";
 import { productCategoryHint } from "@/lib/categoryHints";
 import type { Vendor } from "./page";
+import LocationPicker from "./LocationPicker";
 
 type Option = { id: string; name: string; free_product_name?: boolean };
 
@@ -85,6 +86,7 @@ type VendorProduct = {
   variant: string | null;
   moderation_status?: string | null;
   moderation_flag_reason?: string | null;
+  available_location_ids?: number[] | null;
 };
 
 type PendingProduct = {
@@ -102,6 +104,7 @@ type PendingProduct = {
   sub_subcategory_id: string | null;
   brand: string;
   variant: string;
+  available_location_ids: number[] | null;
 };
 
 // Composes the product's display name from Brand + Model/Variant +
@@ -180,6 +183,7 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [locationIds, setLocationIds] = useState<number[] | null>(null);
 
   const [primaryUrl, setPrimaryUrl] = useState("");
   const [secondaryUrl, setSecondaryUrl] = useState("");
@@ -443,6 +447,7 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
     resetImageSlot("secondary");
     resetImageSlot("tertiary");
     for (let i = 0; i < GALLERY_SLOTS; i++) resetGallerySlot(i);
+    setLocationIds(null);
     setEditingId(null);
   }
 
@@ -545,9 +550,15 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
       return;
     }
 
+    if (locationIds !== null && locationIds.length === 0) {
+      alert("Choose at least one location, or choose All my locations.");
+      return;
+    }
+
     setPendingProducts((prev) => [
       ...prev,
       {
+        available_location_ids: locationIds,
         product_name: name,
         short_description: description,
         price: Number(price),
@@ -575,6 +586,7 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
   function handleEditSaved(product: VendorProduct) {
     setEditingId(product.id);
     setFormOpen(true);
+    setLocationIds(product.available_location_ids ?? null);
 
     pendingEditSubcategoryId.current = product.subcategory_id;
     pendingEditSubSubcategoryId.current = product.sub_subcategory_id || null;
@@ -683,9 +695,16 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
 
         const galleryToSave = galleryUrls.filter(Boolean);
 
+        if (locationIds !== null && locationIds.length === 0) {
+          alert("Choose at least one location, or choose All my locations.");
+          setSaving(false);
+          return;
+        }
+
         const { error } = await supabase
           .from("vendor_products")
           .update({
+            available_location_ids: locationIds,
             product_name: name,
             category_id: categoryId,
             subcategory_id: subcategoryId,
@@ -763,6 +782,7 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
         gallery_image_urls: p.gallery_image_urls,
         key_details: p.key_details,
         attributes: p.attributes,
+        available_location_ids: p.available_location_ids,
       }));
 
       const { data, error } = await supabase.from("vendor_products").insert(payload).select();
@@ -1099,6 +1119,8 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
             placeholder={"Material: Leather\nColour: Black\nSize: 42"}
           />
         </div>
+
+        <LocationPicker vendorId={vendor.id} vendorName={vendor.name || "My business"} value={locationIds} onChange={setLocationIds} />
 
         <div className="vd-service-add-actions">
           <button type="button" className="vd-service-btn" disabled={!!editingId} onClick={handleAddToPending}>

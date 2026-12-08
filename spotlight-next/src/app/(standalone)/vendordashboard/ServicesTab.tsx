@@ -32,6 +32,7 @@ import UpgradePlanModal, { getListingUpgradeMessage } from "@/components/Upgrade
 import SearchableSelect from "@/components/SearchableSelect";
 import { serviceCategoryHint } from "@/lib/categoryHints";
 import type { Vendor } from "./page";
+import LocationPicker from "./LocationPicker";
 
 type Option = { id: string; name: string };
 
@@ -67,6 +68,7 @@ type VendorService = {
   sub_subcategory_id?: string | null;
   moderation_status?: string | null;
   moderation_flag_reason?: string | null;
+  available_location_ids?: number[] | null;
 };
 
 type PendingService = {
@@ -81,6 +83,7 @@ type PendingService = {
   secondary_image_url: string;
   gallery_image_urls: string[];
   attributes: AttributeValues;
+  available_location_ids: number[] | null;
 };
 
 // Matches production's SERVICE_LIMITS exactly (no "trial" key inside
@@ -154,6 +157,7 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [locationIds, setLocationIds] = useState<number[] | null>(null);
 
   const [primaryUrl, setPrimaryUrl] = useState("");
   const [secondaryUrl, setSecondaryUrl] = useState("");
@@ -396,6 +400,7 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
     if (primaryInputRef.current) primaryInputRef.current.value = "";
     if (secondaryInputRef.current) secondaryInputRef.current.value = "";
     for (let i = 0; i < GALLERY_SLOTS; i++) resetGallerySlot(i);
+    setLocationIds(null);
     setEditingId(null);
   }
 
@@ -495,9 +500,15 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
       subcategories.find((s) => s.id === subcategoryId)?.name ||
       "";
 
+    if (locationIds !== null && locationIds.length === 0) {
+      alert("Choose at least one location, or choose All my locations.");
+      return;
+    }
+
     setPendingServices((prev) => [
       ...prev,
       {
+        available_location_ids: locationIds,
         service_name: name,
         category_id: categoryId,
         subcategory_id: subcategoryId,
@@ -522,6 +533,7 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
   function handleEditSaved(service: VendorService) {
     setEditingId(service.id);
     setFormOpen(true);
+    setLocationIds(service.available_location_ids ?? null);
 
     if (descriptionRef.current) descriptionRef.current.value = service.short_description || "";
     setDescriptionLength((service.short_description || "").length);
@@ -631,9 +643,16 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
           "";
         const galleryToSave = galleryUrls.filter(Boolean);
 
+        if (locationIds !== null && locationIds.length === 0) {
+          alert("Choose at least one location, or choose All my locations.");
+          setSaving(false);
+          return;
+        }
+
         const { error } = await supabase
           .from("vendor_services")
           .update({
+            available_location_ids: locationIds,
             service_name: name,
             slug: slugify(name),
             category_id: categoryId,
@@ -704,6 +723,7 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
         secondary_image_url: s.secondary_image_url || null,
         gallery_image_urls: s.gallery_image_urls,
         attributes: s.attributes,
+        available_location_ids: s.available_location_ids,
       }));
 
       const { data, error } = await supabase.from("vendor_services").insert(payload).select();
@@ -1039,6 +1059,8 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
 
         {Array.from({ length: GALLERY_SLOTS }, (_, i) => renderGallerySlot(i))}
         <p className="vd-product-image-hint">{IMAGE_HINT} • Up to 4 photos total per listing.</p>
+
+        <LocationPicker vendorId={vendor.id} vendorName={vendor.name || "My business"} value={locationIds} onChange={setLocationIds} />
 
         <div className="vd-service-add-actions">
           <button type="button" className="vd-service-btn" disabled={!!editingId} onClick={handleAddToPending}>

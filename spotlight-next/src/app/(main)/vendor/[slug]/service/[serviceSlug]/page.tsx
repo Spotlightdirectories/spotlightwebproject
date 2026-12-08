@@ -21,6 +21,7 @@ import ThumbImg from "@/components/ThumbImg";
 import BadgeTip from "@/components/BadgeTip";
 import FounderBadge from "@/components/FounderBadge";
 import { useState, useEffect, useRef } from "react";
+import AvailableAt from "@/components/AvailableAt";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getViewingCustomerId } from "@/lib/getViewingCustomerId";
@@ -29,6 +30,7 @@ import styles from "./vendor-service.module.css";
 
 import { insertAnalytics } from "@/lib/analytics";
 interface Service {
+  available_location_ids?: number[] | null;
   id: string;
   slug: string;
   vendor_id: string;
@@ -657,6 +659,7 @@ export default function VendorServicePage() {
         {/* INFO */}
         <div className={styles.vsInfo}>
           <h1>{service.service_name}</h1>
+          <AvailableAt vendorId={service.vendor_id} ids={service.available_location_ids} />
 
           {service.pricing_mode === "quote" && (
             <p className={styles.vsPrice}>

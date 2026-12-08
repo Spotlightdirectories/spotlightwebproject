@@ -140,6 +140,7 @@ interface Product {
   price: number;
   primary_image_url: string | null;
   display_order: number;
+  available_location_ids?: number[] | null;
 }
 
 interface Service {
@@ -149,6 +150,7 @@ interface Service {
   starting_price: number;
   short_description: string;
   representative_image_url: string | null;
+  available_location_ids?: number[] | null;
   vendors: {
     slug: string; name: string; category: string; subcategory: string;
     state: string; lga: string; verification_status: string; is_founder?: boolean;
@@ -1159,6 +1161,19 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
     );
   }
 
+  // "Available at": items can be limited to some locations (0 = head office, other numbers = branch ids).
+  // On the main page every item is shown with where it is available; inside a branch page only that branch's items.
+  const availableAtLabel = (ids?: number[] | null): string | null => {
+    if (!ids || ids.length === 0) return null;
+    return ids
+      .map((id) => (id === 0 ? "Head office" : branches.find((b) => Number(b.id) === id)?.branch_name || "Branch"))
+      .join(", ");
+  };
+  const atThisLocation = (ids?: number[] | null) =>
+    !activeBranch || !ids || ids.length === 0 || ids.includes(Number(activeBranch.id));
+  const visibleProducts = products.filter((p) => atThisLocation(p.available_location_ids));
+  const visibleServices = services.filter((s) => atThisLocation(s.available_location_ids));
+
   const mapHref = (activeBranch?.latitude || vendor.latitude) && (activeBranch?.longitude || vendor.longitude)
     ? `https://www.google.com/maps/search/?api=1&query=${activeBranch?.latitude || vendor.latitude},${activeBranch?.longitude || vendor.longitude}`
     : (activeBranch?.address || vendor.address)
@@ -1663,16 +1678,16 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
       )}
 
       {/* MEDIA — Products, Services, Video */}
-      {(products.length > 0 || services.length > 0) && (
+      {(visibleProducts.length > 0 || visibleServices.length > 0) && (
         <section className={styles.profileCard} id="mediaSection">
           <h2>Products &amp; Services</h2>
 
           {/* PRODUCTS */}
-          {products.length > 0 && (
+          {visibleProducts.length > 0 && (
             <>
               <h3 className={styles.servicesHeading}>Products</h3>
               <div className={styles.galleryGrid}>
-                {products.map(p => (
+                {visibleProducts.map(p => (
                   <CardLink
                     key={p.id}
                     className={styles.productCard} href={`/vendor/${vendor.slug}/product/${p.slug}`}>
@@ -1684,6 +1699,7 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
                     />
                     {p.display_subcategory && <p style={{ fontSize: "0.75rem", color: "#9ca3af", margin: "4px 0 2px" }}>{p.display_subcategory}</p>}
                     <h3 className={styles.productTitle}>{p.product_name}</h3>
+                    {!activeBranch && availableAtLabel(p.available_location_ids) && <p style={{ fontSize: "0.75rem", color: "#9ca3af", margin: "2px 0" }}>Available at: {availableAtLabel(p.available_location_ids)}</p>}
                     <p className={styles.productPrice}>₦{Number(p.price || 0).toLocaleString()}</p>
                     <div className={styles.productVendor}>
                       <span>By {vendor.name}</span>
@@ -1703,11 +1719,11 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
           )}
 
           {/* SERVICES */}
-          {services.length > 0 && (
+          {visibleServices.length > 0 && (
             <div className={styles.servicesWrap}>
               <h3 className={styles.servicesHeading}>Services</h3>
               <div className={styles.servicesList}>
-                {services.map(s => (
+                {visibleServices.map(s => (
                   <CardLink
                     key={s.id}
                     className={styles.serviceCard} href={`/vendor/${vendor.slug}/service/${s.slug}`}>
@@ -1720,6 +1736,7 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
                       />
                       <div className={styles.serviceTopText}>
                         <h3>{s.service_name}</h3>
+                        {!activeBranch && availableAtLabel(s.available_location_ids) && <p style={{ fontSize: "0.75rem", color: "#9ca3af", margin: "2px 0" }}>Available at: {availableAtLabel(s.available_location_ids)}</p>}
                         <div className={styles.serviceVendorRow}>
                           <span>By: {s.vendors?.name}</span>
                           <FounderBadge show={s.vendors?.is_founder} size={15} />
