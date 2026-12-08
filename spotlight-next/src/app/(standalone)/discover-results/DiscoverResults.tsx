@@ -366,7 +366,10 @@ export default function DiscoverResultsPage() {
                 .in("id", vendorIds)
                 .eq("account_status", "active");
 
-              const vendorMap = new Map((branchVendors || []).map((v: any) => [v.id, v]));
+              // Hidden businesses (nothing listed yet) must not show up through their branches either.
+              const { data: hiddenSlugs } = await supabase.rpc("get_unlisted_vendor_slugs");
+              const hiddenSet = new Set<string>((hiddenSlugs || []) as string[]);
+              const vendorMap = new Map((branchVendors || []).filter((v: any) => !hiddenSet.has(v.slug)).map((v: any) => [v.id, v]));
 
               branches = branchData
                 .map((b: any) => {
