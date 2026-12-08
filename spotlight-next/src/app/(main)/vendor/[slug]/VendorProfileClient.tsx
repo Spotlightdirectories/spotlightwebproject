@@ -1602,7 +1602,8 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
                   key={videoRecord?.id ?? "empty"}
                   className={styles.vendorVideoPlayer}
                   controls
-                  src={videoRecord?.file_url ? `${videoRecord.file_url}#t=0.1` : undefined}
+                  src={videoRecord?.file_url ? (videoRecord.thumbnail_url ? videoRecord.file_url : `${videoRecord.file_url}#t=0.1`) : undefined}
+                  preload={videoRecord?.thumbnail_url ? "none" : "metadata"}
                   poster={videoRecord?.thumbnail_url || undefined}
                   style={videoRecord && !videoRecord.thumbnail_url ? { opacity: videoLoaded ? 1 : 0.5, transition: "opacity 0.2s" } : undefined}
                   onLoadedData={() => setVideoLoaded(true)}
@@ -1634,10 +1635,6 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
                   <label htmlFor="thumbInput" style={{ display: "block", fontWeight: 600, fontSize: "0.9rem", color: "var(--color-text-primary)", cursor: "pointer" }}>
                     Video thumbnail
                   </label>
-                  {videoRecord.thumbnail_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={videoRecord.thumbnail_url} alt="Your video thumbnail" style={{ maxWidth: 180, borderRadius: 8, display: "block", margin: "8px 0" }} />
-                  )}
                   <div className={styles.videoChooseRow}>
                     <label htmlFor="thumbInput" className={styles.videoChooseBtn}>
                       {thumbUploading ? "Please wait..." : videoRecord.thumbnail_url ? "Replace thumbnail" : "Choose thumbnail"}
