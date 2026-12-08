@@ -1630,39 +1630,6 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
                   </button>
                 </div>
               )}
-              {isOwner && videoRecord && (
-                <div className={styles.videoUploader}>
-                  <label htmlFor="thumbInput" style={{ display: "block", fontWeight: 600, fontSize: "0.9rem", color: "var(--color-text-primary)", cursor: "pointer" }}>
-                    Video thumbnail
-                  </label>
-                  <div className={styles.videoChooseRow}>
-                    <label htmlFor="thumbInput" className={styles.videoChooseBtn}>
-                      {thumbUploading ? "Please wait..." : videoRecord.thumbnail_url ? "Replace thumbnail" : "Choose thumbnail"}
-                    </label>
-                    {videoRecord.thumbnail_url && (
-                      <button type="button" className={styles.deleteVideoBtn} disabled={thumbUploading} onClick={handleRemoveThumbnail}>
-                        Remove
-                      </button>
-                    )}
-                    <input
-                      id="thumbInput"
-                      type="file"
-                      accept="image/jpeg,image/png"
-                      hidden
-                      disabled={thumbUploading}
-                      onChange={e => {
-                        const f = e.target.files?.[0];
-                        if (!f) return;
-                        handleThumbnailUpload(f);
-                        e.target.value = "";
-                      }}
-                    />
-                  </div>
-                  <p className={styles.mediaNoteText}>
-                    A catchy picture shown before your video plays (JPG or PNG, up to 3MB). If you skip this, the first frame of your video is used.
-                  </p>
-                </div>
-              )}
               {isOwner && (
                 <div className={styles.videoUploader}>
                   <label htmlFor="videoInput" style={{ display: "block", fontWeight: 600, fontSize: "0.9rem", color: "var(--color-text-primary)", cursor: "pointer" }}>
@@ -1691,6 +1658,39 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
                   </div>
                   <p className={styles.mediaNoteText}>
                     Any video • Max {videoLimits.maxDuration}s • We resize it to 720p automatically (up to {videoLimits.maxSize / (1024 * 1024)}MB)
+                  </p>
+                </div>
+              )}
+              {isOwner && videoRecord && (
+                <div className={styles.videoUploader} style={{ marginTop: 22, paddingTop: 16, borderTop: "1px solid rgba(128,128,128,0.3)", textAlign: "center" }}>
+                  <label htmlFor="thumbInput" style={{ display: "block", fontWeight: 600, fontSize: "0.9rem", color: "var(--color-text-primary)", cursor: "pointer" }}>
+                    Video thumbnail
+                  </label>
+                  <div className={styles.videoChooseRow}>
+                    <label htmlFor="thumbInput" className={styles.videoChooseBtn}>
+                      {thumbUploading ? "Please wait..." : videoRecord.thumbnail_url ? "Replace thumbnail" : "Choose thumbnail"}
+                    </label>
+                    {videoRecord.thumbnail_url && (
+                      <button type="button" className={styles.deleteVideoBtn} disabled={thumbUploading} onClick={handleRemoveThumbnail}>
+                        Remove
+                      </button>
+                    )}
+                    <input
+                      id="thumbInput"
+                      type="file"
+                      accept="image/jpeg,image/png"
+                      hidden
+                      disabled={thumbUploading}
+                      onChange={e => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        handleThumbnailUpload(f);
+                        e.target.value = "";
+                      }}
+                    />
+                  </div>
+                  <p className={styles.mediaNoteText} style={{ textAlign: "center", padding: "0 12px" }}>
+                    A catchy picture shown before your video plays (JPG or PNG, up to 3MB). If you skip this, the first frame of your video is used.
                   </p>
                 </div>
               )}
