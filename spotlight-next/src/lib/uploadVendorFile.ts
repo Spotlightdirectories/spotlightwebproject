@@ -24,6 +24,7 @@ export type UploadCategory =
   | "cover"
   | "logo"
   | "portfolio"
+  | "video_thumbnail"
   | "verification"
   | "receipt"
   | "sponsorship_receipt";

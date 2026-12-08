@@ -184,6 +184,7 @@ interface SimilarBusiness {
 interface VideoRecord {
   id: string;
   file_url: string;
+  thumbnail_url?: string | null;
 }
 
 interface Branch {
@@ -285,6 +286,7 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
   // real styled button instead of the native gray one — this state
   // tracks the picked filename since the native input is now hidden.
   const [videoFileName, setVideoFileName] = useState("No file chosen");
+  const [thumbUploading, setThumbUploading] = useState(false);
 
   // Cyril's ask (2026-07-31): cover and logo uploaders gave no feedback
   // between picking a file and the new image appearing — they just sat
@@ -922,6 +924,7 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
       if (videoRecord) {
         const oldPath = videoRecord.file_url.split("/vendor-videos/")[1];
         if (oldPath) await supabase.storage.from("vendor-videos").remove([oldPath]);
+        await removeThumbnailFiles(videoRecord.thumbnail_url);
         await supabase.from("vendor_media").delete().eq("id", videoRecord.id);
       }
       await loadVideo(vendor.id, vendor.plan_tier);
@@ -933,8 +936,64 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
     }
   }
 
+  // ── Video thumbnail (the vendor's own cover picture for the video) ──
+  // Stored in the public vendor-branding bucket under <vendor id>/video-thumbs/.
+  // Without one, the player simply shows the first frame of the video.
+  function brandingPathFromUrl(url: string): string | null {
+    const p = url.split("/vendor-branding/")[1];
+    return p ? decodeURIComponent(p.split("?")[0]) : null;
+  }
+  async function removeThumbnailFiles(url?: string | null) {
+    if (!url) return;
+    const p = brandingPathFromUrl(url);
+    if (!p) return;
+    // The picture and its small card copy (thumbs/<same path>). Best effort.
+    const { error } = await supabase.storage.from("vendor-branding").remove([p, `thumbs/${p}`]);
+    if (error) console.error("Thumbnail delete (storage) error:", error);
+  }
+  async function handleThumbnailUpload(file: File) {
+    if (!vendor || !videoRecord || thumbUploading) return;
+    setThumbUploading(true);
+    try {
+      if (file.type !== "image/jpeg" && file.type !== "image/png") {
+        alert("Please choose a JPG or PNG picture.");
+        return;
+      }
+      const up = await uploadVendorFile(file, "video_thumbnail");
+      if (!up.publicUrl) throw new Error("Upload failed. Please try again.");
+      const oldUrl = videoRecord.thumbnail_url;
+      const { error } = await supabase.from("vendor_media").update({ thumbnail_url: up.publicUrl }).eq("id", videoRecord.id);
+      if (error) {
+        await removeThumbnailFiles(up.publicUrl);
+        alert(`Could not save the thumbnail: ${error.message}`);
+        return;
+      }
+      if (oldUrl) await removeThumbnailFiles(oldUrl);
+      setVideoRecord({ ...videoRecord, thumbnail_url: up.publicUrl });
+    } catch (e: any) {
+      alert(e?.message || "Could not upload the thumbnail. Please try again.");
+    } finally {
+      setThumbUploading(false);
+    }
+  }
+  async function handleRemoveThumbnail() {
+    if (!videoRecord?.thumbnail_url || thumbUploading) return;
+    if (!confirm("Remove your thumbnail? The first frame of your video will be shown instead.")) return;
+    setThumbUploading(true);
+    try {
+      const oldUrl = videoRecord.thumbnail_url;
+      const { error } = await supabase.from("vendor_media").update({ thumbnail_url: null }).eq("id", videoRecord.id);
+      if (error) { alert(`Could not remove the thumbnail: ${error.message}`); return; }
+      await removeThumbnailFiles(oldUrl);
+      setVideoRecord({ ...videoRecord, thumbnail_url: null });
+    } finally {
+      setThumbUploading(false);
+    }
+  }
+
   async function handleDeleteVideo() {
     if (!vendor || !videoRecord || !confirm("Delete this video?")) return;
+    await removeThumbnailFiles(videoRecord.thumbnail_url);
     const oldPath = videoRecord.file_url.split("/vendor-videos/")[1];
     if (oldPath) {
       const { error: removeError } = await supabase.storage.from("vendor-videos").remove([oldPath]);
@@ -1543,9 +1602,11 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
                   key={videoRecord?.id ?? "empty"}
                   className={styles.vendorVideoPlayer}
                   controls
-                  src={videoRecord?.file_url || undefined}
-                  style={videoRecord ? { opacity: videoLoaded ? 1 : 0.5, transition: "opacity 0.2s" } : undefined}
+                  src={videoRecord?.file_url ? `${videoRecord.file_url}#t=0.1` : undefined}
+                  poster={videoRecord?.thumbnail_url || undefined}
+                  style={videoRecord && !videoRecord.thumbnail_url ? { opacity: videoLoaded ? 1 : 0.5, transition: "opacity 0.2s" } : undefined}
                   onLoadedData={() => setVideoLoaded(true)}
+                  onEnded={e => { e.currentTarget.load(); }}
                   onPlay={() => {
                     // Business Insights: one "video play" per visit, visitors only.
                     if (!isOwner && !videoPlayLogged.current) {
@@ -1566,6 +1627,43 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
                   <button type="button" className={styles.deleteVideoBtn} onClick={handleDeleteVideo}>
                     Delete Video
                   </button>
+                </div>
+              )}
+              {isOwner && videoRecord && (
+                <div className={styles.videoUploader}>
+                  <label htmlFor="thumbInput" style={{ display: "block", fontWeight: 600, fontSize: "0.9rem", color: "var(--color-text-primary)", cursor: "pointer" }}>
+                    Video thumbnail
+                  </label>
+                  {videoRecord.thumbnail_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={videoRecord.thumbnail_url} alt="Your video thumbnail" style={{ maxWidth: 180, borderRadius: 8, display: "block", margin: "8px 0" }} />
+                  )}
+                  <div className={styles.videoChooseRow}>
+                    <label htmlFor="thumbInput" className={styles.videoChooseBtn}>
+                      {thumbUploading ? "Please wait..." : videoRecord.thumbnail_url ? "Replace thumbnail" : "Choose thumbnail"}
+                    </label>
+                    {videoRecord.thumbnail_url && (
+                      <button type="button" className={styles.deleteVideoBtn} disabled={thumbUploading} onClick={handleRemoveThumbnail}>
+                        Remove
+                      </button>
+                    )}
+                    <input
+                      id="thumbInput"
+                      type="file"
+                      accept="image/jpeg,image/png"
+                      hidden
+                      disabled={thumbUploading}
+                      onChange={e => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        handleThumbnailUpload(f);
+                        e.target.value = "";
+                      }}
+                    />
+                  </div>
+                  <p className={styles.mediaNoteText}>
+                    A catchy picture shown before your video plays (JPG or PNG, up to 3MB). If you skip this, the first frame of your video is used.
+                  </p>
                 </div>
               )}
               {isOwner && (
