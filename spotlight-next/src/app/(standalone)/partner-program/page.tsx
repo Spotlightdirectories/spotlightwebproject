@@ -130,13 +130,25 @@ function PartnerProgramInner() {
     // read policy. Now uses a narrow RPC that returns true/false only
     // — no row data — so the check works without exposing every
     // partner's details to anonymous visitors again.
-    const { data: alreadyExists } = await partnerSupabase.rpc("partner_email_or_phone_exists", {
+    // Checked one at a time so the message can say exactly which one
+    // is already taken.
+    const { data: emailTaken } = await partnerSupabase.rpc("partner_email_or_phone_exists", {
       p_email: trimmedEmail,
+      p_phone: "",
+    });
+    const { data: phoneTaken } = await partnerSupabase.rpc("partner_email_or_phone_exists", {
+      p_email: "",
       p_phone: trimmedPhone,
     });
 
-    if (alreadyExists) {
-      setApplyError("An application already exists with this email or phone number.");
+    if (emailTaken || phoneTaken) {
+      setApplyError(
+        emailTaken && phoneTaken
+          ? "An application already exists with this email address and this phone number."
+          : emailTaken
+          ? "An application already exists with this email address."
+          : "An application already exists with this phone number."
+      );
       setApplying(false);
       return;
     }
