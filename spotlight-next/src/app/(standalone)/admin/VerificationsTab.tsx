@@ -17,7 +17,7 @@
 // ===============================================================
 
 import { useCallback, useEffect, useState } from "react";
-import { adminSupabase, getAdminSession, type AdminRole } from "@/lib/adminSupabase";
+import { adminSupabase, getAdminSession, type AdminRole, adminMailHeaders } from "@/lib/adminSupabase";
 import { EmailTemplates } from "@/lib/emailTemplates";
 import { viewSignedUrl } from "@/lib/adminSignedUrl";
 
@@ -112,7 +112,7 @@ export default function VerificationsTab({ currentRole }: { currentRole: AdminRo
     try {
       await fetch("https://gyvzmktavyrevfxnwsay.supabase.co/functions/v1/send-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await adminMailHeaders(),
         body: JSON.stringify({
           to: vendor?.email,
           subject: "Verification Approved — Your Badge is Live",
@@ -170,7 +170,7 @@ export default function VerificationsTab({ currentRole }: { currentRole: AdminRo
     try {
       await fetch("https://gyvzmktavyrevfxnwsay.supabase.co/functions/v1/send-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await adminMailHeaders(),
         body: JSON.stringify({
           to: vendor?.email,
           subject: "Verification Not Approved",
@@ -261,7 +261,7 @@ export default function VerificationsTab({ currentRole }: { currentRole: AdminRo
     try {
       await fetch("https://gyvzmktavyrevfxnwsay.supabase.co/functions/v1/send-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await adminMailHeaders(),
         body: JSON.stringify({
           to: vendor?.email,
           subject: "Your Spotlight Verification Badge Has Been Revoked",

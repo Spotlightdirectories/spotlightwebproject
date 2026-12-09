@@ -59,7 +59,6 @@ import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { partnerSupabase, setPartnerSession } from "@/lib/partnerSupabase";
 import { uploadPartnerFile } from "@/lib/uploadPartnerFile";
-import { EmailTemplates } from "@/lib/emailTemplates";
 import styles from "./partner-create-account.module.css";
 
 // Next.js requires useSearchParams() to sit inside a Suspense boundary
@@ -229,13 +228,12 @@ function PartnerCreateAccountForm() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          template: "partnerAccountCreated",
           to: email,
-          subject: "Your Spotlight Partner Account is Ready",
-          html: EmailTemplates.partnerAccountCreated({
-            partnerName: partnerRow?.name || name,
+          args: {
+            name: partnerRow?.name || name,
             referralCode: partnerRow?.referral_code || "",
-            dashboardUrl: `${window.location.origin}/partner-dashboard`,
-          }),
+          },
         }),
       });
     } catch (err) {

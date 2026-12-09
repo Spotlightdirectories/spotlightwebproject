@@ -17,7 +17,6 @@
 import { useState, useEffect } from "react";
 import type { ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
-import { EmailTemplates } from "@/lib/emailTemplates";
 import styles from "./customer-signup.module.css";
 
 export default function CustomerSignupPage() {
@@ -115,12 +114,9 @@ export default function CustomerSignupPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            template: "welcomeCustomer",
             to: email.trim(),
-            subject: "Welcome to Spotlight",
-            html: EmailTemplates.welcomeCustomer({
-              customerName: fullName.trim(),
-              loginUrl: `${window.location.origin}/customer-login`,
-            }),
+            args: { name: fullName.trim() },
           }),
         }
       );

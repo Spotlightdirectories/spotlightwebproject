@@ -39,7 +39,6 @@ import type { ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { uploadVendorFile } from "@/lib/uploadVendorFile";
-import { EmailTemplates } from "@/lib/emailTemplates";
 import styles from "./verify-badge.module.css";
 
 type BadgeType = "gray" | "blue";
@@ -254,9 +253,9 @@ export default function VerifyBadgePage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            template: "badgeSubmitted",
             to: email,
-            subject: "Verification Documents Received",
-            html: EmailTemplates.badgeSubmitted({ vendorName: applicantName, badgeType }),
+            args: { name: applicantName, badgeType },
           }),
         });
       } catch (err) {

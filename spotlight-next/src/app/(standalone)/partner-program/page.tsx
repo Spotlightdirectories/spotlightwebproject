@@ -42,7 +42,6 @@ import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { partnerSupabase, setPartnerSession } from "@/lib/partnerSupabase";
 import { nigeriaData } from "@/lib/nigeria-data";
-import { EmailTemplates } from "@/lib/emailTemplates";
 import PartnerNavbar from "@/components/PartnerNavbar";
 import styles from "./partner-program.module.css";
 
@@ -187,9 +186,9 @@ function PartnerProgramInner() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          template: "partnerApplicationReceived",
           to: trimmedEmail,
-          subject: "Application Received — Spotlight Partner Programme",
-          html: EmailTemplates.partnerApplicationReceived({ partnerName: name.trim() }),
+          args: { name: name.trim() },
         }),
       });
     } catch (err) {

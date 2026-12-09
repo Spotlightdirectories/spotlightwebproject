@@ -15,7 +15,7 @@
 // ===============================================================
 
 import { useCallback, useEffect, useState } from "react";
-import { adminSupabase, type AdminRole } from "@/lib/adminSupabase";
+import { adminSupabase, type AdminRole, adminMailHeaders } from "@/lib/adminSupabase";
 import { EmailTemplates } from "@/lib/emailTemplates";
 import { viewSignedUrl } from "@/lib/adminSignedUrl";
 
@@ -130,7 +130,7 @@ export default function SponsorshipsTab({ currentRole }: { currentRole: AdminRol
     try {
       await fetch("https://gyvzmktavyrevfxnwsay.supabase.co/functions/v1/send-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await adminMailHeaders(),
         body: JSON.stringify({
           to: sponsorship.vendors?.email,
           subject: "Sponsorship Approved 🎉",
@@ -202,7 +202,7 @@ export default function SponsorshipsTab({ currentRole }: { currentRole: AdminRol
     try {
       await fetch("https://gyvzmktavyrevfxnwsay.supabase.co/functions/v1/send-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await adminMailHeaders(),
         body: JSON.stringify({
           to: sponsorship.vendors?.email,
           subject: "Sponsorship Payment Could Not Be Verified",

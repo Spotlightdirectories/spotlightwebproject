@@ -48,7 +48,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { supabase } from "@/lib/supabase";
-import { EmailTemplates } from "@/lib/emailTemplates";
 import type { Vendor } from "./page";
 
 type PortfolioItem = {
@@ -226,19 +225,18 @@ export default function PortfolioTab({ vendor }: { vendor: Vendor }) {
       const token = data.token as string;
       const link = `${window.location.origin}/recommend/${token}`;
 
+      const { data: { session: mailSession } } = await supabase.auth.getSession();
       const emailResponse = await fetch(
         "https://gyvzmktavyrevfxnwsay.supabase.co/functions/v1/send-email",
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${mailSession?.access_token ?? ""}`,
+          },
           body: JSON.stringify({
-            to: email,
-            subject: `${vendor.name} would like your recommendation`,
-            html: EmailTemplates.recommendationRequest({
-              vendorName: vendor.name || "",
-              itemTitle: item.title,
-              recommendLink: link,
-            }),
+            template: "recommendationRequest",
+            args: { token },
           }),
         }
       );

@@ -21,7 +21,7 @@
 // ===============================================================
 
 import { useCallback, useEffect, useState } from "react";
-import { adminSupabase, getAdminSession, type AdminRole } from "@/lib/adminSupabase";
+import { adminSupabase, getAdminSession, type AdminRole, adminMailHeaders } from "@/lib/adminSupabase";
 import { EmailTemplates } from "@/lib/emailTemplates";
 
 const SUPABASE_FUNCTIONS_URL = "https://gyvzmktavyrevfxnwsay.supabase.co/functions/v1";
@@ -76,7 +76,7 @@ async function sendNotificationEmail(to: string, subject: string, html: string):
   try {
     const res = await fetch(`${SUPABASE_FUNCTIONS_URL}/send-email`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: await adminMailHeaders(),
       body: JSON.stringify({ to, subject, html }),
     });
     if (!res.ok) {

@@ -9,7 +9,6 @@
 // ===============================================================
 
 import { supabase } from "@/lib/supabase";
-import { EmailTemplates } from "@/lib/emailTemplates";
 
 export type VendorFormDetails = {
   businessName: string;
@@ -83,13 +82,9 @@ export async function sendVendorWelcomeEmail(f: VendorFormDetails, selectedPlan:
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        template: "welcomeVendor",
         to: f.email,
-        subject: "Welcome to Spotlight Directories",
-        html: EmailTemplates.welcomeVendor({
-          vendorName: f.businessName,
-          plan: selectedPlan,
-          loginUrl: `${window.location.origin}/login`,
-        }),
+        args: { name: f.businessName, plan: selectedPlan },
       }),
     });
   } catch { /* non-fatal */ }

@@ -21,7 +21,7 @@
 // ===============================================================
 
 import { useCallback, useEffect, useState } from "react";
-import { adminSupabase, type AdminRole } from "@/lib/adminSupabase";
+import { adminSupabase, type AdminRole, adminMailHeaders } from "@/lib/adminSupabase";
 import { EmailTemplates } from "@/lib/emailTemplates";
 
 type PartnerRow = {
@@ -111,7 +111,7 @@ export default function PartnerApprovalsTab({ currentRole }: { currentRole: Admi
     try {
       await fetch("https://gyvzmktavyrevfxnwsay.supabase.co/functions/v1/send-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await adminMailHeaders(),
         body: JSON.stringify({
           to: partner.email,
           subject: "You're Approved — Welcome to the Spotlight Partner Programme",
@@ -171,7 +171,7 @@ export default function PartnerApprovalsTab({ currentRole }: { currentRole: Admi
     try {
       await fetch("https://gyvzmktavyrevfxnwsay.supabase.co/functions/v1/send-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await adminMailHeaders(),
         body: JSON.stringify({
           to: partner.email,
           subject: "Update on Your Partner Application",

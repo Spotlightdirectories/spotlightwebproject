@@ -84,3 +84,13 @@ export function clearAdminSession() {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(ADMIN_SESSION_KEY);
 }
+
+
+// Headers for calling the send-email function as the signed-in admin.
+export async function adminMailHeaders(): Promise<Record<string, string>> {
+  const { data: { session } } = await adminSupabase.auth.getSession();
+  return {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${session?.access_token ?? ""}`,
+  };
+}
