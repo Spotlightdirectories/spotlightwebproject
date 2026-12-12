@@ -853,6 +853,7 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
         </div>
 
         <p className="vd-product-image-hint">{IMAGE_HINT}</p>
+        <p className="vd-product-image-hint">Add a clear, good-quality photo for every product and service. Listings without a proper image can&apos;t be sponsored or shown on the Spotlight homepage.</p>
       </>
     );
   }

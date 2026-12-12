@@ -332,6 +332,9 @@ export default function GetSponsoredPage() {
   }
 
   function toggleItem(id: string, maxItems: number) {
+    // An item with no image can't be sponsored.
+    const picked = [...products, ...services].find((i) => i.id === id);
+    if (picked && !picked.image) return;
     setSelectedItemIds((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
       if (prev.length >= maxItems) {
@@ -736,12 +739,18 @@ export default function GetSponsoredPage() {
                         ? `Pick just 1 item and you'll pay ${naira(singlePrice)}/${selectedCycle === "monthly" ? "mo" : "yr"} for the full ${TIER_LABELS[tierConfig.tier]} boost. Pick 2 or more (up to ${maxItems}) and the price becomes the bundle rate, ${naira(bundlePrice)}/${selectedCycle === "monthly" ? "mo" : "yr"}, covering all of them. The boost strength is identical either way — only the price and item count differ.`
                         : `You picked the ${TIER_LABELS[tierConfig.tier]} tier, which covers 1 item at ${naira(singlePrice)}/${selectedCycle === "monthly" ? "mo" : "yr"}.`}
                     </p>
+                    <p className={styles.itemNote}>To sponsor a product or service, it must have a clear, good-quality image. Listings without a proper image can&apos;t be sponsored.</p>
                     <div className={styles.itemList}>
                       {items.map((item) => (
-                        <label className={styles.itemRow} key={item.id}>
+                        <label
+                          className={styles.itemRow}
+                          key={item.id}
+                          style={item.image ? undefined : { opacity: 0.55, cursor: "not-allowed" }}
+                        >
                           <input
                             type="checkbox"
                             checked={selectedItemIds.includes(item.id)}
+                            disabled={!item.image}
                             onChange={() => toggleItem(item.id, maxItems)}
                           />
                           {item.image ? (
@@ -750,7 +759,14 @@ export default function GetSponsoredPage() {
                           ) : (
                             <div className={styles.itemImagePlaceholder} aria-hidden="true">🖼️</div>
                           )}
-                          <span>{item.name}</span>
+                          <span>
+                            {item.name}
+                            {!item.image && (
+                              <small style={{ display: "block", fontSize: 12, color: "#b45309" }}>
+                                Add an image to sponsor this.
+                              </small>
+                            )}
+                          </span>
                         </label>
                       ))}
                     </div>

@@ -344,6 +344,13 @@
   margin-bottom: 16px;
 }
 
+.itemNote {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted, #64748b);
+}
+
 .itemList {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
