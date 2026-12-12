@@ -1084,7 +1084,7 @@ export default function DiscoverResultsPage() {
                       </p>
                     )}
                     <p className={styles.vendorAddress}>
-                      {s.vendorLga}{s.vendorState ? `, ${s.vendorState}` : ""}
+                      {[s.vendorLga, s.vendorState].filter(Boolean).join(", ")}
                       <DistanceInline km={s.distanceKm} />
                     </p>
                     {/* No separate category/subcategory label here (unlike the
@@ -1149,12 +1149,19 @@ export default function DiscoverResultsPage() {
                       <small>({v.reviews || 0})</small>
                     </div>
                   </div>
-                  <p className={styles.vendorAddress}>
-                    {v.isBranchMatch
-                      ? (v.branchAddress || `${v.lga}, ${v.state}`)
-                      : `${v.lga}, ${v.state}`}
-                    <DistanceInline km={v.distanceKm} />
-                  </p>
+                  {/* Only show the location line when there is something to show
+                      (a vendor with no area or state used to print a lone ","). */}
+                  {(() => {
+                    const loc = [v.lga, v.state].filter(Boolean).join(", ");
+                    const text = v.isBranchMatch ? (v.branchAddress || loc) : loc;
+                    if (!text && v.distanceKm == null) return null;
+                    return (
+                      <p className={styles.vendorAddress}>
+                        {text}
+                        <DistanceInline km={v.distanceKm} />
+                      </p>
+                    );
+                  })()}
                   <span className={styles.vendorCategory}>{v.categoryLine || v.subcategory || v.category}</span>
                   {v.sponsored && <p className={styles.sponsoredLabel}>Sponsored</p>}
                   <div className={styles.actions}>
