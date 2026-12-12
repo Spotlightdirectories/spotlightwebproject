@@ -18,6 +18,12 @@ export const metadata: Metadata = {
   alternates: {
     canonical: `${SITE_URL}/discover-results`,
   },
+  // 2026-12-12 per Cyril (Search Console "Soft 404", 22 pages): this is
+  // a search results page. Its results load after the page opens, so
+  // Google sees an empty page and calls it a soft 404. Search results
+  // pages should not be in Google anyway, so: do not index, but still
+  // follow the links to vendor, product and service pages.
+  robots: { index: false, follow: true },
 };
 
 // useSearchParams() requires a Suspense boundary in Next.js App Router.
