@@ -30,6 +30,7 @@ import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { supabase } from "@/lib/supabase";
 import { uploadVendorFile } from "@/lib/uploadVendorFile";
+import { BANK_DETAILS } from "@/lib/bankDetails";
 import styles from "./payment.module.css";
 
 declare global {
@@ -454,9 +455,9 @@ export default function PaymentPage() {
             <div className={styles.bankSection}>
               <h3>Bank Transfer Instructions</h3>
               <p>
-                Bank: Sterling Bank Plc<br />
-                Account Name: Spotlight Digital Services Ltd<br />
-                Account Number: 0140270780
+                Bank: {BANK_DETAILS.bank}<br />
+                Account Name: {BANK_DETAILS.accountName}<br />
+                Account Number: {BANK_DETAILS.accountNumber}
               </p>
               <p className={styles.bankNote}>
                 After payment, upload your receipt below or send receipt to support@spotlightdirectories.com

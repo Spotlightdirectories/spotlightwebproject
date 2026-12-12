@@ -29,6 +29,7 @@ import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { supabase } from "@/lib/supabase";
 import { uploadVendorFile } from "@/lib/uploadVendorFile";
+import { BANK_DETAILS } from "@/lib/bankDetails";
 import styles from "./getsponsored.module.css";
 
 declare global {
@@ -806,9 +807,16 @@ export default function GetSponsoredPage() {
 
               {bankSectionOpen && (
                 <div className={styles.bankSection}>
+                  <h3>Bank Transfer Instructions</h3>
                   <p>
-                    Transfer the total amount to our account, then upload your receipt below. Your sponsorship goes
-                    live once an admin confirms it (usually within a few hours).
+                    Bank: {BANK_DETAILS.bank}<br />
+                    Account Name: {BANK_DETAILS.accountName}<br />
+                    Account Number: {BANK_DETAILS.accountNumber}
+                  </p>
+                  <p>
+                    Transfer the total amount to this account, then upload your receipt below or send it to
+                    support@spotlightdirectories.com. Your sponsorship goes live once an admin confirms it
+                    (usually within a few hours).
                   </p>
                   <div className={styles.chooseRow}>
                     <label htmlFor="gsReceiptFile" className={styles.chooseBtn}>Choose File</label>

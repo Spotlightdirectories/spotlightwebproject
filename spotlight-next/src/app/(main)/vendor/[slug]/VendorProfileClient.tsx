@@ -30,6 +30,7 @@ import styles from "./vendor-profile.module.css";
 
 import { insertAnalytics } from "@/lib/analytics";
 import { sanitizeRichText } from "@/lib/sanitizeRichText";
+import CoverCropModal from "@/components/CoverCropModal";
 // ── Plan limits (ported exactly from vendor-profile.js) ───────
 const SOCIAL_LIMITS: Record<string, number> = {
   free: 0, standard: 2, enterprise: 3, elite: 5, custom: Infinity
@@ -292,6 +293,8 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
   // between picking a file and the new image appearing — they just sat
   // static. These drive a spinner overlay for the duration of each upload.
   const [coverUploading, setCoverUploading] = useState(false);
+  // The picture the owner just chose, waiting in the crop window.
+  const [coverToCrop, setCoverToCrop] = useState<File | null>(null);
   const [logoUploading, setLogoUploading] = useState(false);
   // Cyril's ask (2026-07-31): the video "spinner" (loading-dim) only
   // appeared once the whole upload pipeline (client-side duration/
@@ -1285,8 +1288,15 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
           {isOwner && (
             <label className={styles.cameraOverlay}>
               📷
-              <input type="file" accept="image/*" hidden disabled={coverUploading} onChange={e => { const f = e.target.files?.[0]; if (f) handleCoverUpload(f); e.target.value = ""; }} />
+              <input type="file" accept="image/*" hidden disabled={coverUploading} onChange={e => { const f = e.target.files?.[0]; if (f) setCoverToCrop(f); e.target.value = ""; }} />
             </label>
+          )}
+          {coverToCrop && (
+            <CoverCropModal
+              file={coverToCrop}
+              onCancel={() => setCoverToCrop(null)}
+              onDone={(cropped) => { setCoverToCrop(null); handleCoverUpload(cropped); }}
+            />
           )}
           {isOwner && vendor.cover_url && (
             <button type="button" className={styles.coverDelete} onClick={handleDeleteCover} aria-label="Delete cover image">×</button>
