@@ -549,18 +549,32 @@ function VendorDashboardInner() {
                 <button
                   type="button"
                   className="vd-dropdown-item"
-                  onClick={() => { setDropdownOpen(false); window.location.href = "/insight"; }}
+                  onClick={() => { setDropdownOpen(false); switchTab("settings"); }}
                 >
-                  Performance
+                  Settings
                 </button>
                 <button
                   type="button"
                   className="vd-dropdown-item"
-                  onClick={() => { setDropdownOpen(false); switchTab("settings"); }}
+                  onClick={() => { setDropdownOpen(false); window.location.href = "/insight"; }}
                 >
-                  Preferences
+                  Business Insights
                 </button>
-                <button type="button" className="vd-dropdown-item danger" onClick={handleLogout}>Logout</button>
+                <button
+                  type="button"
+                  className="vd-dropdown-item"
+                  onClick={() => { setDropdownOpen(false); window.open("/FAQ", "_blank", "noopener"); }}
+                >
+                  Help
+                </button>
+                <button
+                  type="button"
+                  className="vd-dropdown-item"
+                  onClick={() => { setDropdownOpen(false); window.location.href = "mailto:support@spotlightdirectories.com"; }}
+                >
+                  Support
+                </button>
+                <button type="button" className="vd-dropdown-item danger" onClick={handleLogout}>Log Out</button>
               </div>
             </div>
           </div>

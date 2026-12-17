@@ -38,6 +38,7 @@ import PaymentHistoryTab from "./PaymentHistoryTab";
 import SponsorshipHistoryTab from "./SponsorshipHistoryTab";
 import VerificationHistoryTab from "./VerificationHistoryTab";
 import QuoteQuestionsTab from "./QuoteQuestionsTab";
+import ContentReportsTab from "./ContentReportsTab";
 
 type TabKey =
   | "staff"
@@ -54,7 +55,8 @@ type TabKey =
   | "paymentHistory"
   | "sponsorshipHistory"
   | "verificationHistory"
-  | "quoteQuestions";
+  | "quoteQuestions"
+  | "contentReports";
 
 type TabDef = {
   key: TabKey;
@@ -82,6 +84,7 @@ const TABS: TabDef[] = [
   { key: "sponsorshipHistory", label: "Sponsorship History", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin", "finance_admin"], Component: SponsorshipHistoryTab },
   { key: "verificationHistory", label: "Verification History", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin", "verification_admin"], Component: VerificationHistoryTab },
   { key: "quoteQuestions", label: "Quote Questions", icon: "fa-solid fa-file-invoice-dollar", roles: ["super_admin", "admin"], Component: QuoteQuestionsTab },
+  { key: "contentReports", label: "Reported Content", icon: "fa-solid fa-triangle-exclamation", roles: ["super_admin", "admin"], Component: ContentReportsTab },
 ];
 
 const ROLE_LABELS: Record<AdminRole, string> = {
