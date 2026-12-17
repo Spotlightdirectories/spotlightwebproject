@@ -596,7 +596,7 @@ export default function VendorServicePage() {
     Boolean
   ) as string[];
   const hasImage = allImages.length > 0;
-  const thumbnails = allImages.slice(1);
+  const thumbnails = Array.from(new Set(allImages)); // every image, so the main one can always be picked again
 
   // Spec grid — label/value pairs for whichever attributes this
   // service's category has defined AND the vendor actually filled in.
@@ -639,7 +639,7 @@ export default function VendorServicePage() {
                 className={styles.vsMainImage}
               />
             </div>
-            {thumbnails.length > 0 && (
+            {thumbnails.length > 1 && (
               <div className={styles.vsThumbnails}>
                 {thumbnails.map((src, i) => (
                   // eslint-disable-next-line @next/next/no-img-element

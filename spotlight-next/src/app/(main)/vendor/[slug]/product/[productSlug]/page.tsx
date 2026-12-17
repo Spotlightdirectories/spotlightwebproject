@@ -293,11 +293,13 @@ export default function VendorProductPage() {
     ? product.key_details.split("\n").map(l => l.trim()).filter(Boolean)
     : [];
 
-  const thumbnails = [
+  // Every image, primary first, so a visitor can always go back to the primary one.
+  const thumbnails = Array.from(new Set([
+    product.primary_image_url,
     product.secondary_image_url,
     product.tertiary_image_url,
     ...(product.gallery_image_urls || []),
-  ].filter(Boolean) as string[];
+  ].filter(Boolean) as string[]));
 
   // Spec grid — label/value pairs for whichever attributes this
   // product's category has defined AND the vendor actually filled in.
@@ -333,7 +335,7 @@ export default function VendorProductPage() {
           </div>
           {product.display_subcategory && <p style={{ fontSize: "0.75rem", color: "#9ca3af", margin: "4px 0 2px" }}>{product.display_subcategory}</p>}
 
-          {thumbnails.length > 0 && (
+          {thumbnails.length > 1 && (
             <div className={styles.vpThumbnails}>
               {thumbnails.map((src, i) => (
                 // eslint-disable-next-line @next/next/no-img-element

@@ -570,7 +570,7 @@ function VendorDashboardInner() {
                 <button
                   type="button"
                   className="vd-dropdown-item"
-                  onClick={() => { setDropdownOpen(false); window.location.href = "mailto:support@spotlightdirectories.com"; }}
+                  onClick={() => { setDropdownOpen(false); window.location.href = "/contact-us"; }}
                 >
                   Support
                 </button>
