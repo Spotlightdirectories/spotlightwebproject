@@ -22,6 +22,7 @@ import BadgeTip from "@/components/BadgeTip";
 import FounderBadge from "@/components/FounderBadge";
 import { useState, useEffect, useRef } from "react";
 import AvailableAt from "@/components/AvailableAt";
+import SaveItemButton from "@/components/SaveItemButton";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getViewingCustomerId } from "@/lib/getViewingCustomerId";
@@ -676,6 +677,8 @@ export default function VendorServicePage() {
           )}
 
           {/* VENDOR META */}
+          <SaveItemButton kind="service" itemId={service.id} />
+
           <div className={styles.vsVendorMeta}>
             <div className={styles.vsVendorRow}>
               <span>By {vendor?.name || ""}</span>

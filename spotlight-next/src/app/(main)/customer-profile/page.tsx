@@ -57,6 +57,17 @@ interface FavoriteRow {
   } | null;
 }
 
+interface SavedItemRow {
+  id: string;
+  kind: "product" | "service";
+  slug: string;
+  name: string;
+  image: string | null;
+  priceText: string;
+  vendorSlug: string;
+  vendorName: string;
+}
+
 interface ReviewRow {
   id: string;
   rating: number;
@@ -221,7 +232,7 @@ type TabKey = "overview" | "favorites" | "viewed" | "inquiries" | "visits" | "qu
 
 const TAB_TITLES: Record<TabKey, string> = {
   overview: "Overview",
-  favorites: "Favorite Vendors",
+  favorites: "Saved",
   viewed: "Recently Viewed",
   inquiries: "My Inquiries",
   visits: "Visit Requests",
@@ -274,9 +285,19 @@ export default function CustomerProfilePage() {
 
   const [favorites, setFavorites] = useState<FavoriteRow[]>([]);
   const [favoritesError, setFavoritesError] = useState(false);
+  const [savedTab, setSavedTab] = useState<"businesses" | "products" | "services">("businesses");
+  const [savedProducts, setSavedProducts] = useState<SavedItemRow[]>([]);
+  const [savedServices, setSavedServices] = useState<SavedItemRow[]>([]);
   const [favoriteCategories, setFavoriteCategories] = useState<Record<string, string>>({});
 
   // Ask first, so an accidental click never silently removes a vendor.
+  async function removeSavedItem(item: SavedItemRow) {
+    if (!window.confirm(`Remove ${item.name} from your saved items?`)) return;
+    if (item.kind === "product") setSavedProducts(prev => prev.filter(x => x.id !== item.id));
+    else setSavedServices(prev => prev.filter(x => x.id !== item.id));
+    await supabase.from("customer_saved_items").delete().eq("id", item.id);
+  }
+
   async function removeFavorite(favoriteId: string, vendorName: string) {
     if (!window.confirm(`Remove ${vendorName} from your favorites?\n\nYou can save it again from the vendor's profile.`)) return;
     setFavorites(prev => prev.filter(f => f.id !== favoriteId));
@@ -373,6 +394,41 @@ export default function CustomerProfilePage() {
           setFavoriteCategories(catMap);
         }
         setFavorites(favList);
+      }
+
+      // Saved products and services
+      try {
+        const { data: savedData } = await supabase
+          .from("customer_saved_items")
+          .select("id, created_at, vendor_products(id, slug, product_name, price, primary_image_url, vendor_id, hidden_by_plan), vendor_services(id, slug, service_name, starting_price, pricing_mode, representative_image_url, vendor_id, hidden_by_plan, is_active)")
+          .eq("customer_id", customerRow.id)
+          .order("created_at", { ascending: false });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const rows: any[] = savedData || [];
+        const vIds = Array.from(new Set(rows.map(r => r.vendor_products?.vendor_id || r.vendor_services?.vendor_id).filter(Boolean)));
+        const vmap: Record<string, { slug: string; name: string }> = {};
+        if (vIds.length > 0) {
+          const { data: vs } = await supabase.from("vendors").select("id, slug, name").in("id", vIds);
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (vs || []).forEach((v: any) => { vmap[v.id] = { slug: v.slug, name: v.name }; });
+        }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const money = (n: any) => "₦" + Number(n || 0).toLocaleString("en-NG", { maximumFractionDigits: 0 });
+        const prods: SavedItemRow[] = [];
+        const servs: SavedItemRow[] = [];
+        rows.forEach(r => {
+          const p = r.vendor_products;
+          const sv = r.vendor_services;
+          if (p && !p.hidden_by_plan && vmap[p.vendor_id]) {
+            prods.push({ id: r.id, kind: "product", slug: p.slug, name: p.product_name, image: p.primary_image_url || null, priceText: money(p.price), vendorSlug: vmap[p.vendor_id].slug, vendorName: vmap[p.vendor_id].name });
+          } else if (sv && !sv.hidden_by_plan && sv.is_active !== false && vmap[sv.vendor_id]) {
+            servs.push({ id: r.id, kind: "service", slug: sv.slug, name: sv.service_name, image: sv.representative_image_url || null, priceText: sv.pricing_mode === "quote" || sv.starting_price == null ? "Contact for a quote" : "From " + money(sv.starting_price), vendorSlug: vmap[sv.vendor_id].slug, vendorName: vmap[sv.vendor_id].name });
+          }
+        });
+        setSavedProducts(prods);
+        setSavedServices(servs);
+      } catch (e) {
+        console.error("Saved items load error:", e);
       }
 
       // Recently viewed products/services + inquiries (WhatsApp/Call
@@ -559,7 +615,7 @@ export default function CustomerProfilePage() {
               <i className="fa-regular fa-square"></i><span>Overview</span>
             </button>
             <button className={navItemClass("favorites")} onClick={() => switchTab("favorites")}>
-              <i className="fa-regular fa-heart"></i><span>Favorite Vendors</span>
+              <i className="fa-regular fa-heart"></i><span>Saved</span>
             </button>
             <button className={navItemClass("viewed")} onClick={() => switchTab("viewed")}>
               <i className="fa-regular fa-eye"></i><span>Recently Viewed</span>
@@ -702,13 +758,59 @@ export default function CustomerProfilePage() {
 
       {activeTab === "favorites" && (
       <section className={styles.cpSection}>
-        <h2>My Favorite Vendors</h2>
-        <div className={styles.cpFavoritesList}>
+        <h2>Saved</h2>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "0 0 16px" }}>
+          {([["businesses", "Businesses", favorites.length], ["products", "Products", savedProducts.length], ["services", "Services", savedServices.length]] as const).map(([key, label, count]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setSavedTab(key)}
+              style={{ padding: "8px 14px", borderRadius: 18, border: "1px solid var(--color-border, #333)", background: savedTab === key ? "var(--color-primary, #ffb400)" : "transparent", color: savedTab === key ? "#000" : "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+            >
+              {label} ({count})
+            </button>
+          ))}
+        </div>
+        {savedTab !== "businesses" && (
+          <div className={styles.cpFavoritesList}>
+            {(savedTab === "products" ? savedProducts : savedServices).length === 0 ? (
+              <p className={styles.cpEmpty}>
+                {savedTab === "products"
+                  ? "No saved products yet — tap the heart on a product to save it here."
+                  : "No saved services yet — tap the heart on a service to save it here."}
+              </p>
+            ) : (
+              (savedTab === "products" ? savedProducts : savedServices).map(item => (
+                <a
+                  key={item.id}
+                  href={`/vendor/${encodeURIComponent(item.vendorSlug)}/${item.kind}/${encodeURIComponent(item.slug)}`}
+                  className={styles.cpFavoriteCard}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={item.image || "/images/default-vendor-logo.png"} alt={item.name} />
+                  <div className={styles.cpFavoriteInfo}>
+                    <strong>{item.name}</strong>
+                    <span>By {item.vendorName}</span>
+                    <span className={styles.cpFavoriteRating}>{item.priceText}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.cpFavoriteRemove}
+                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeSavedItem(item); }}
+                  >
+                    <i className="fa-solid fa-heart-crack"></i> Remove
+                  </button>
+                </a>
+              ))
+            )}
+          </div>
+        )}
+        <div className={styles.cpFavoritesList} style={savedTab !== "businesses" ? { display: "none" } : undefined}>
           {favoritesError ? (
             <p className={styles.cpEmpty}>Couldn't load favorites right now.</p>
           ) : favorites.length === 0 ? (
             <p className={styles.cpEmpty}>
-              No favorite vendors yet — browse Discover and tap the heart on a vendor's profile to save them here.
+              No saved businesses yet — browse Discover and tap the heart on a business's profile to save it here.
             </p>
           ) : (
             favorites.map(fav => {

@@ -27,6 +27,7 @@ import BadgeTip from "@/components/BadgeTip";
 import FounderBadge from "@/components/FounderBadge";
 import { useState, useEffect } from "react";
 import AvailableAt from "@/components/AvailableAt";
+import SaveItemButton from "@/components/SaveItemButton";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getViewingCustomerId } from "@/lib/getViewingCustomerId";
@@ -362,6 +363,8 @@ export default function VendorProductPage() {
               maximumFractionDigits: 2,
             })}
           </p>
+
+          <SaveItemButton kind="product" itemId={product.id} />
 
           {/* VENDOR META */}
           <div className={styles.vpVendorMeta}>
