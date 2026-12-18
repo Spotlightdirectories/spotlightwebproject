@@ -59,6 +59,7 @@ import OverviewTab from "./OverviewTab";
 import EarningsTab from "./EarningsTab";
 import DownlineTab from "./DownlineTab";
 import AccountTab from "./AccountTab";
+import NotificationBell, { PARTNER_TARGET_TAB } from "@/components/NotificationBell";
 
 type TabKey = "overview" | "earnings" | "downline" | "account";
 
@@ -362,6 +363,14 @@ export default function PartnerDashboardPage() {
           <span className="pd-title">Partner Dashboard</span>
         </div>
         <div className="pd-header-right">
+          <NotificationBell
+            client={partnerSupabase}
+            onNavigate={(item) => {
+              const tab = PARTNER_TARGET_TAB[item.target || ""];
+              if (tab) { setActiveTab(tab as TabKey); return true; }
+              return false;
+            }}
+          />
           <span className="pd-name-label">{partner.name || partner.email}</span>
           <button className="pd-logout-btn" onClick={handleLogout}>Logout</button>
         </div>

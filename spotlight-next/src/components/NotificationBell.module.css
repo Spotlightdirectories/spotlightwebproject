@@ -1,0 +1,138 @@
+/* Notification bell + dropdown. Fallback colours keep it readable on the
+   standalone dashboards, which don't define the site-wide variables. */
+.wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.bellBtn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border, #d1d5db);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-text-primary, #111827);
+  font-size: 17px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.bellBtn:hover {
+  border-color: var(--color-primary, #f5b301);
+}
+
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px;
+  width: 340px;
+  max-width: 92vw;
+  max-height: 70vh;
+  overflow-y: auto;
+  background: var(--color-surface, #ffffff);
+  color: var(--color-text-primary, #111827);
+  border: 1px solid var(--color-border, #d1d5db);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  z-index: 400;
+  text-align: left;
+}
+
+.panelTitle {
+  padding: 12px 14px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  border-bottom: 1px solid var(--color-border, #e5e7eb);
+}
+
+.empty {
+  padding: 22px 14px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--color-text-muted, #6b7280);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 11px 14px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--color-border, #eef0f2);
+  border-left: 3px solid transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.item:hover {
+  background: rgba(245, 179, 1, 0.1);
+}
+
+.itemUnread {
+  background: rgba(245, 179, 1, 0.14);
+  border-left-color: var(--color-primary, #f5b301);
+}
+
+.itemAction .itemTitle::before {
+  content: "• ";
+  color: var(--color-primary, #f5b301);
+}
+
+.itemTitle {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.itemBody {
+  font-size: 0.82rem;
+  color: var(--color-text-muted, #6b7280);
+}
+
+.itemTime {
+  font-size: 0.74rem;
+  color: var(--color-text-muted, #9ca3af);
+}
+
+@media (max-width: 600px) {
+  .panel {
+    position: fixed;
+    top: 64px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-width: none;
+  }
+}

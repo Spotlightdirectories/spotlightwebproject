@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import styles from "./AccountButton.module.css";
+import NotificationBell from "./NotificationBell";
 import { useOpenAccountPage } from "@/lib/useOpenAccountPage";
 
 export default function AccountButton({ placement = "auto" }: { placement?: "auto" | "absolute" }) {
@@ -82,6 +83,7 @@ export default function AccountButton({ placement = "auto" }: { placement?: "aut
 
   return (
     <div className={slot} ref={wrapRef}>
+      <div style={{ marginRight: 8, display: "inline-flex" }}><NotificationBell /></div>
       <button
         type="button"
         className={styles.avatarBtn}

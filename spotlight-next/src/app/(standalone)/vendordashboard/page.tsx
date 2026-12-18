@@ -20,6 +20,7 @@ import LaunchOfferCompact from "@/components/LaunchOfferCompact";
 import ReferralCard from "./ReferralCard";
 import { ONBOARDING_VIDEOS } from "@/lib/onboardingVideos";
 import dynamic from "next/dynamic";
+import NotificationBell, { VENDOR_TARGET_TAB } from "@/components/NotificationBell";
 // Speed: each tab is its own small download, fetched only when the vendor
 // first opens it (and then kept, so nothing is lost when switching tabs).
 // Before, all eight tabs -- thousands of lines and ~25 database calls --
@@ -531,6 +532,14 @@ function VendorDashboardInner() {
               <span>{vendor.name || "—"}</span>
               <small>{vendor.spot_id || "—"}</small>
             </div>
+
+            <NotificationBell
+              onNavigate={(item) => {
+                const tab = VENDOR_TARGET_TAB[item.target || ""];
+                if (tab && tab in TAB_TITLES) { switchTab(tab as TabKey); return true; }
+                return false;
+              }}
+            />
 
             <div className="vd-profile-menu">
               <button

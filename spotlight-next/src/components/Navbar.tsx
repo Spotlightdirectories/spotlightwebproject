@@ -7,6 +7,7 @@ import { useTheme } from "./ThemeProvider";
 import { supabase } from "@/lib/supabase";
 import styles from "./Navbar.module.css";
 import { useOpenAccountPage } from "@/lib/useOpenAccountPage";
+import NotificationBell from "./NotificationBell";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -432,6 +433,8 @@ export default function Navbar() {
                     initials). Click opens a dropdown with their
                     dashboard link(s) and Log Out -- logging out is now
                     a deliberate second step, not a one-click button. */}
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <NotificationBell />
                 <button
                   type="button"
                   className={styles.avatarBtn}
@@ -446,6 +449,7 @@ export default function Navbar() {
                     <span>{(accountName.trim().split(/\s+/).map(p => p.charAt(0)).join("").substring(0, 2).toUpperCase()) || "?"}</span>
                   )}
                 </button>
+                </div>
                 {accountOpen && (
                   <div className={styles.accountPanel}>
                     <div className={styles.accountPanelName}>{accountName}</div>
