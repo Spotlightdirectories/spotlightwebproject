@@ -192,6 +192,8 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
   const [subcategories, setSubcategories] = useState<Option[]>([]);
   const [categoryId, setCategoryId] = useState("");
   const [subcategoryId, setSubcategoryId] = useState("");
+  // Optional custom title; when empty the subcategory name is the title.
+  const [ownTitle, setOwnTitle] = useState("");
 
   // SUB-SUBCATEGORY — third taxonomy level (Tailoring & Fashion
   // Designer, 2026-08 per Cyril). Empty for every other subcategory,
@@ -384,6 +386,7 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
   }
 
   function resetForm() {
+    setOwnTitle("");
     setCategoryId("");
     setSubcategoryId("");
     setSubSubcategoryId("");
@@ -495,10 +498,23 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
       return;
     }
 
-    const name =
+    const leafName =
       subSubcategories.find((s) => s.id === subSubcategoryId)?.name ||
       subcategories.find((s) => s.id === subcategoryId)?.name ||
       "";
+    const name = ownTitle.trim() || leafName;
+    const nameSlug = slugify(name);
+    if (!nameSlug) {
+      alert("Please enter a valid title for your service.");
+      return;
+    }
+    if (
+      savedServices.some((s) => s.id !== editingId && slugify(s.service_name) === nameSlug) ||
+      pendingServices.some((p) => slugify(p.service_name) === nameSlug)
+    ) {
+      alert("You already have a service with this title. Please choose a different title.");
+      return;
+    }
 
     if (locationIds !== null && locationIds.length === 0) {
       alert("Choose at least one location, or choose All my locations.");
@@ -548,6 +564,20 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
     pendingEditAttributeValues.current = service.attributes || {};
     setCategoryId(service.category_id || "");
     if (!service.category_id) setSubcategoryId(service.subcategory_id || "");
+
+    // Show the saved name in the title box only if the vendor gave it their own
+    // title (i.e. it differs from the plain subcategory name).
+    setOwnTitle("");
+    (async () => {
+      const leafId = service.sub_subcategory_id || service.subcategory_id;
+      if (!leafId) return;
+      const { data } = await supabase
+        .from(service.sub_subcategory_id ? "sub_subcategories" : "subcategories")
+        .select("name")
+        .eq("id", leafId)
+        .single();
+      if (data?.name && data.name !== service.service_name) setOwnTitle(service.service_name);
+    })();
 
     setPrimaryUrl(service.representative_image_url || "");
     setPrimaryPreview(service.representative_image_url || "");
@@ -641,10 +671,22 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
 
         const description = descriptionRef.current?.value.trim() || "";
         const priceRaw = priceRef.current?.value || "";
-        const name =
+        const leafName =
           subSubcategories.find((s) => s.id === subSubcategoryId)?.name ||
           subcategories.find((s) => s.id === subcategoryId)?.name ||
           "";
+        const name = ownTitle.trim() || leafName;
+        const nameSlug = slugify(name);
+        if (!nameSlug) {
+          alert("Please enter a valid title for your service.");
+          setSaving(false);
+          return;
+        }
+        if (savedServices.some((s) => s.id !== editingId && slugify(s.service_name) === nameSlug)) {
+          alert("You already have a service with this title. Please choose a different title.");
+          setSaving(false);
+          return;
+        }
         const galleryToSave = galleryUrls.filter(Boolean);
 
         if (locationIds !== null && locationIds.length === 0) {
@@ -951,6 +993,18 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
           </p>
         )}
 
+        <div className="vd-service-add-row">
+          <input
+            type="text"
+            className="vd-input"
+            placeholder="Your own title (optional, e.g. Wedding & Birthday Cakes)"
+            maxLength={80}
+            value={ownTitle}
+            onChange={(e) => setOwnTitle(e.target.value)}
+          />
+        </div>
+        <p className="vd-char-count">Leave empty to use the subcategory name as your service title.</p>
+
         {attributeDefs.length > 0 && (
           <>
             <p className="vd-helper-text">
@@ -1191,6 +1245,7 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
         open={aiModalOpen}
         type="service"
         itemName={
+          ownTitle.trim() ||
           subSubcategories.find((s) => s.id === subSubcategoryId)?.name ||
           subcategories.find((s) => s.id === subcategoryId)?.name
         }

@@ -528,10 +528,18 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
 
     const subcategoryName = subcategories.find((s) => s.id === subcategoryId)?.name || "";
     const subSubcategoryName = subSubcategories.find((s) => s.id === subSubcategoryId)?.name || "";
-    const name = freeName ? ownName.trim() : composeProductName(brand, variant, subSubcategoryName || subcategoryName);
+    const name = freeName ? ownName.trim() : (ownName.trim() || composeProductName(brand, variant, subSubcategoryName || subcategoryName));
 
     if (freeName && !name) {
       alert("Please type the product name.");
+      return;
+    }
+
+    if (
+      savedProducts.some((p) => p.id !== editingId && (p.product_name || "").trim().toLowerCase() === name.toLowerCase()) ||
+      pendingProducts.some((p) => (p.product_name || "").trim().toLowerCase() === name.toLowerCase())
+    ) {
+      alert("You already have a product with this name. Please give it a different title.");
       return;
     }
 
@@ -598,7 +606,26 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
     setCategoryId(product.category_id || "");
     if (!product.category_id) setSubcategoryId(product.subcategory_id || "");
 
-    setOwnName(product.product_name || "");
+    // Free-name categories always show the saved name. Other categories show it in the
+    // "own title" box only when it differs from the automatic Brand + Variant + subcategory name.
+    const isFreeCat = !!categories.find((c) => c.id === product.category_id)?.free_product_name;
+    if (isFreeCat) {
+      setOwnName(product.product_name || "");
+    } else {
+      setOwnName("");
+      (async () => {
+        const leafId = product.sub_subcategory_id || product.subcategory_id;
+        if (!leafId) return;
+        const { data } = await supabase
+          .from(product.sub_subcategory_id ? "sub_subcategories" : "subcategories")
+          .select("name")
+          .eq("id", leafId)
+          .single();
+        if (!data?.name) return;
+        const auto = composeProductName(product.brand || "", product.variant || "", data.name);
+        if (product.product_name !== auto) setOwnName(product.product_name);
+      })();
+    }
     if (brandRef.current) brandRef.current.value = product.brand || "";
     if (variantRef.current) variantRef.current.value = product.variant || "";
     if (descriptionRef.current) descriptionRef.current.value = product.short_description || "";
@@ -688,9 +715,15 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
         const variant = variantRef.current?.value.trim() || "";
         const subcategoryName = subcategories.find((s) => s.id === subcategoryId)?.name || "";
         const subSubcategoryName = subSubcategories.find((s) => s.id === subSubcategoryId)?.name || "";
-        const name = freeName ? ownName.trim() : composeProductName(brand, variant, subSubcategoryName || subcategoryName);
+        const name = freeName ? ownName.trim() : (ownName.trim() || composeProductName(brand, variant, subSubcategoryName || subcategoryName));
         if (freeName && !name) {
           alert("Please type the product name.");
+          setSaving(false);
+          return;
+        }
+        if (savedProducts.some((p) => p.id !== editingId && (p.product_name || "").trim().toLowerCase() === name.toLowerCase())) {
+          alert("You already have a product with this name. Please give it a different title.");
+          setSaving(false);
           return;
         }
         const description = descriptionRef.current?.value.trim() || "";
@@ -1055,10 +1088,23 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
             />
           </div>
         ) : (
-          <div className="vd-service-add-row">
-            <input type="text" ref={brandRef} className="vd-input" placeholder="Brand (optional)" />
-            <input type="text" ref={variantRef} className="vd-input" placeholder="Model / Variant (optional)" />
-          </div>
+          <>
+            <div className="vd-service-add-row">
+              <input type="text" ref={brandRef} className="vd-input" placeholder="Brand (optional)" />
+              <input type="text" ref={variantRef} className="vd-input" placeholder="Model / Variant (optional)" />
+            </div>
+            <div className="vd-service-add-row">
+              <input
+                type="text"
+                className="vd-input"
+                placeholder="Your own title (optional, e.g. Handwoven Raffia Basket)"
+                maxLength={80}
+                value={ownName}
+                onChange={(e) => setOwnName(e.target.value)}
+              />
+            </div>
+            <p className="vd-helper-text">Leave the title empty to use Brand + Model + subcategory as the product name.</p>
+          </>
         )}
 
         {attributeDefs.length > 0 && (
@@ -1231,7 +1277,7 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
       <AiDescribeModal
         open={aiModalOpen}
         type="product"
-        itemName={freeName ? ownName : composeProductName(
+        itemName={freeName ? ownName : ownName.trim() || composeProductName(
           brandRef.current?.value || "",
           variantRef.current?.value || "",
           subSubcategories.find((s) => s.id === subSubcategoryId)?.name ||
