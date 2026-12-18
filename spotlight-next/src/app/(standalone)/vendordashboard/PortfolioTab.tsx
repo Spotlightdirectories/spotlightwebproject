@@ -307,9 +307,13 @@ export default function PortfolioTab({ vendor }: { vendor: Vendor }) {
     setPendingItems((prev) => prev.filter((_, i) => i !== index));
   }
 
+  // The edit form sits above the saved list, so scroll up to it when Edit is tapped.
+  const editorRef = useRef<HTMLDivElement>(null);
+
   function handleEditSaved(item: PortfolioItem) {
     setEditingId(item.id);
     setFormOpen(true);
+    setTimeout(() => editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
 
     if (titleRef.current) titleRef.current.value = item.title || "";
     if (descriptionRef.current) descriptionRef.current.value = item.description || "";
@@ -427,7 +431,7 @@ export default function PortfolioTab({ vendor }: { vendor: Vendor }) {
         </button>
       </div>
 
-      <div className={`vd-inline-editor${formOpen ? " active" : ""}`}>
+      <div ref={editorRef} className={`vd-inline-editor${formOpen ? " active" : ""}`}>
         <div className="vd-service-add-row">
           <label style={{ display: "block", fontSize: 13, color: "#64748b", marginBottom: 4 }}>
             Project title

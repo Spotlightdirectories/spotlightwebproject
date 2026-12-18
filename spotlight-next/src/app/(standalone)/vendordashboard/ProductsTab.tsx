@@ -583,9 +583,13 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
     setPendingProducts((prev) => prev.filter((_, i) => i !== index));
   }
 
+  // The edit form sits above the saved list, so scroll up to it when Edit is tapped.
+  const editorRef = useRef<HTMLDivElement>(null);
+
   function handleEditSaved(product: VendorProduct) {
     setEditingId(product.id);
     setFormOpen(true);
+    setTimeout(() => editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
     setLocationIds(product.available_location_ids ?? null);
 
     pendingEditSubcategoryId.current = product.subcategory_id;
@@ -988,7 +992,7 @@ export default function ProductsTab({ vendor }: { vendor: Vendor }) {
         </button>
       </div>
 
-      <div className={`vd-inline-editor${formOpen ? " active" : ""}`}>
+      <div ref={editorRef} className={`vd-inline-editor${formOpen ? " active" : ""}`}>
         <p className="vd-helper-text">
           Choose a category and subcategory, then add the brand and model/variant if this product has one (e.g.
           Brand: &quot;Samsung&quot;, Model/Variant: &quot;15-inch&quot;, Subcategory: &quot;Television&quot; →

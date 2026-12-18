@@ -530,9 +530,13 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
     setPendingServices((prev) => prev.filter((_, i) => i !== index));
   }
 
+  // The edit form sits above the saved list, so scroll up to it when Edit is tapped.
+  const editorRef = useRef<HTMLDivElement>(null);
+
   function handleEditSaved(service: VendorService) {
     setEditingId(service.id);
     setFormOpen(true);
+    setTimeout(() => editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
     setLocationIds(service.available_location_ids ?? null);
 
     if (descriptionRef.current) descriptionRef.current.value = service.short_description || "";
@@ -883,7 +887,7 @@ export default function ServicesTab({ vendor }: { vendor: Vendor }) {
         </button>
       </div>
 
-      <div className={`vd-inline-editor${formOpen ? " active" : ""}`}>
+      <div ref={editorRef} className={`vd-inline-editor${formOpen ? " active" : ""}`}>
         <p className="vd-helper-text">
           Choose a category and subcategory — the subcategory name becomes your service&apos;s name. Custom
           service names aren&apos;t used anymore, so listings stay consistent and easy to search across the
