@@ -23,6 +23,7 @@ import FounderBadge from "@/components/FounderBadge";
 import { useState, useEffect, useRef } from "react";
 import AvailableAt from "@/components/AvailableAt";
 import SaveItemButton from "@/components/SaveItemButton";
+import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getViewingCustomerId } from "@/lib/getViewingCustomerId";
@@ -681,7 +682,7 @@ export default function VendorServicePage() {
 
           <div className={styles.vsVendorMeta}>
             <div className={styles.vsVendorRow}>
-              <span>By {vendor?.name || ""}</span>
+              <Link href={`/vendor/${vendorSlug}`} className={styles.vsVendorNameLink}>By {vendor?.name || ""}<i className="fa-solid fa-chevron-right"></i></Link>
               <FounderBadge slug={vendorSlug} size={15} />
               <SmallBadge status={vendor?.verification_status || "none"} />
             </div>
