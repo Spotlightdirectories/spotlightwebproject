@@ -11,7 +11,7 @@ const COMMISSION_PAGE_SIZE = 10;
 
 type Props = {
   vendorTotal: number;
-  overrideTotal: number;
+  zonalTotal: number;
   bonusTotal: number;
   commissions: CommissionRow[];
   search: string;
@@ -27,7 +27,7 @@ type Props = {
 
 export default function EarningsTab({
   vendorTotal,
-  overrideTotal,
+  zonalTotal,
   bonusTotal,
   commissions,
   search,
@@ -59,7 +59,7 @@ export default function EarningsTab({
             <thead><tr><th>Type</th><th>Amount</th></tr></thead>
             <tbody>
               <tr><td>Vendor Commissions</td><td>₦{vendorTotal.toLocaleString()}</td></tr>
-              <tr><td>Override Earnings (5%)</td><td>₦{overrideTotal.toLocaleString()}</td></tr>
+              <tr><td>Zonal Partner Earnings (5%)</td><td>₦{zonalTotal.toLocaleString()}</td></tr>
               <tr><td>Monthly Bonuses</td><td>₦{bonusTotal.toLocaleString()}</td></tr>
             </tbody>
           </table>
@@ -82,7 +82,7 @@ export default function EarningsTab({
           <select className="pd-filter" value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); setExpanded(() => false); }}>
             <option value="all">All Types</option>
             <option value="vendor">Paid Vendor</option>
-            <option value="override">Override</option>
+            <option value="zonal">Zonal</option>
             <option value="bonus">Bonus</option>
           </select>
           <select className="pd-filter" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setExpanded(() => false); }}>
@@ -104,7 +104,7 @@ export default function EarningsTab({
               ) : (
                 visibleCommissions.map((c) => {
                   const amount = Number(c.amount) / 100;
-                  const typeLabel = c.type === "vendor" ? "Paid Vendor" : c.type === "override" ? "Override" : c.type === "bonus" ? "Bonus" : "—";
+                  const typeLabel = c.type === "vendor" ? "Paid Vendor" : c.type === "zonal" ? "Zonal" : c.type === "override" ? "Override (old)" : c.type === "bonus" ? "Bonus" : "—";
                   return (
                     <tr key={c.id}>
                       <td>{c.vendors?.name || "—"}</td>

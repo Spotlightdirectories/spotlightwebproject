@@ -21,16 +21,23 @@
 // asked to fix (see src/lib/partnerSupabase.ts).
 // ===============================================================
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { partnerSupabase, clearPartnerSession } from "@/lib/partnerSupabase";
 import styles from "./Navbar.module.css";
+import acct from "./PartnerNavAccount.module.css";
 
 export type PartnerNavLink = { label: string; href: string; external?: boolean };
 
 export default function PartnerNavbar({ links }: { links: PartnerNavLink[] }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
+  // Profile icon (2026-12-25): the partner's passport photo (or first
+  // initial) with a dropdown: Partner Dashboard / Log out.
+  const [dropOpen, setDropOpen] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [displayName, setDisplayName] = useState("");
+  const wrapRef = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
     partnerSupabase.auth.getSession().then(({ data: { session } }) => setLoggedIn(!!session));
@@ -40,13 +47,55 @@ export default function PartnerNavbar({ links }: { links: PartnerNavLink[] }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  async function handleAuthClick(e: React.MouseEvent) {
-    if (loggedIn) {
-      e.preventDefault();
-      await partnerSupabase.auth.signOut();
-      clearPartnerSession();
-      window.location.reload();
+  // Load the partner's own name + photo once logged in. A failure here
+  // never matters: the icon just shows the initial.
+  useEffect(() => {
+    if (!loggedIn) {
+      setPhotoUrl(null);
+      setDisplayName("");
+      return;
     }
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data: { user } } = await partnerSupabase.auth.getUser();
+        if (!user) return;
+        const { data: p } = await partnerSupabase
+          .from("partners")
+          .select("name, first_name, photo_path")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (cancelled || !p) return;
+        setDisplayName(p.first_name || p.name || "");
+        if (p.photo_path) {
+          const { data: signed } = await partnerSupabase.storage
+            .from("partner-verifications")
+            .createSignedUrl(p.photo_path, 3600);
+          if (!cancelled && signed?.signedUrl) setPhotoUrl(signed.signedUrl);
+        }
+      } catch {
+        /* icon falls back to the initial */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [loggedIn]);
+
+  // Close the dropdown on an outside click
+  useEffect(() => {
+    if (!dropOpen) return;
+    function onDoc(e: MouseEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setDropOpen(false);
+    }
+    document.addEventListener("click", onDoc);
+    return () => document.removeEventListener("click", onDoc);
+  }, [dropOpen]);
+
+  async function handleLogout() {
+    await partnerSupabase.auth.signOut();
+    clearPartnerSession();
+    window.location.reload();
   }
 
   return (
@@ -73,11 +122,41 @@ export default function PartnerNavbar({ links }: { links: PartnerNavLink[] }) {
             )
           )}
 
-          <li>
-            <a href={loggedIn ? "#" : "#login"} className={styles.navLoginBtn} onClick={(e) => { handleAuthClick(e); setMenuOpen(false); }}>
-              {loggedIn ? "Log out" : "Log in"}
-            </a>
-          </li>
+          {loggedIn ? (
+            <li ref={wrapRef} className={acct.wrap}>
+              <button
+                type="button"
+                className={acct.avatarBtn}
+                aria-label="Partner account menu"
+                aria-expanded={dropOpen}
+                onClick={() => setDropOpen((o) => !o)}
+              >
+                {photoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photoUrl} alt="Your profile" />
+                ) : (
+                  (displayName.trim().charAt(0) || "P").toUpperCase()
+                )}
+              </button>
+              {dropOpen && (
+                <div className={acct.panel}>
+                  {displayName && <div className={acct.panelName}>{displayName}</div>}
+                  <Link href="/partner-dashboard" onClick={() => { setDropOpen(false); setMenuOpen(false); }}>
+                    <i className="fa-solid fa-gauge"></i> Partner Dashboard
+                  </Link>
+                  <button type="button" className={acct.logout} onClick={handleLogout}>
+                    <i className="fa-solid fa-right-from-bracket"></i> Log out
+                  </button>
+                </div>
+              )}
+            </li>
+          ) : (
+            <li>
+              <a href="#login" className={styles.navLoginBtn} onClick={() => setMenuOpen(false)}>
+                Log in
+              </a>
+            </li>
+          )}
         </ul>
       </nav>
     </header>

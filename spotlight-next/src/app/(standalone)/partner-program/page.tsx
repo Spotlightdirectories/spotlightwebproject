@@ -39,7 +39,7 @@
 // ===============================================================
 
 import { useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { partnerSupabase, setPartnerSession } from "@/lib/partnerSupabase";
 import { nigeriaData } from "@/lib/nigeria-data";
 import PartnerNavbar from "@/components/PartnerNavbar";
@@ -75,14 +75,18 @@ export default function PartnerProgramPage() {
 
 function PartnerProgramInner() {
   const router = useRouter();
-  const searchParams = useSearchParams();
 
   const [submitted, setSubmitted] = useState(false);
 
   // ---------------------------------------------------------------
   // APPLY FORM STATE
   // ---------------------------------------------------------------
-  const [name, setName] = useState("");
+  // 2026-12: the single "Full Name" field is now first / middle / last
+  // name (middle optional). The combined full name is still saved in
+  // the existing `name` column so nothing else that reads it changes.
+  const [firstName, setFirstName] = useState("");
+  const [middleName, setMiddleName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [stateVal, setStateVal] = useState("");
@@ -93,7 +97,12 @@ function PartnerProgramInner() {
   const [applying, setApplying] = useState(false);
   const [applyError, setApplyError] = useState("");
 
-  const lgaOptions: string[] = stateVal ? nigeriaData[stateVal as keyof typeof nigeriaData] || [] : [];
+  // The shared LGA list is missing Kaugama (Jigawa). It is added here only,
+  // for this form, so the vendor and search pages that share the list are
+  // not touched.
+  const baseLgas: string[] = stateVal ? nigeriaData[stateVal as keyof typeof nigeriaData] || [] : [];
+  const lgaOptions: string[] =
+    stateVal === "Jigawa" && !baseLgas.includes("Kaugama") ? [...baseLgas, "Kaugama"].sort() : baseLgas;
 
   function handleStateChange(next: string) {
     setStateVal(next);
@@ -103,7 +112,7 @@ function PartnerProgramInner() {
   async function handleApply() {
     setApplyError("");
 
-    if (!name.trim() || !email.trim() || !phone.trim() || !stateVal || !lga || !dob || !vendorFindingPlan.trim()) {
+    if (!firstName.trim() || !lastName.trim() || !email.trim() || !phone.trim() || !stateVal || !lga || !dob || !vendorFindingPlan.trim()) {
       setApplyError("Please fill in every field.");
       return;
     }
@@ -153,18 +162,13 @@ function PartnerProgramInner() {
       return;
     }
 
-    // Referral capture — a partner sharing their own link with a
-    // prospective sub-partner. Codes are always generated uppercase
-    // (see PartnerApprovalsTab.tsx), so the lookup normalizes case on
-    // both ends regardless of how the link was shared/typed.
-    let referredBy: string | null = null;
-    const refParam = searchParams.get("ref");
-    if (refParam) {
-      const { data: resolvedId } = await partnerSupabase
-        .rpc("get_partner_id_by_referral_code", { p_code: refParam })
-        .maybeSingle();
-      if (resolvedId) referredBy = resolvedId as unknown as string;
-    }
+    // 2026-12: the old "refer another partner" capture (and its 5%
+    // override) is discontinued under the new Partner Programme, so a
+    // ?ref= code on this page is no longer recorded.
+    const trimmedFirst = firstName.trim();
+    const trimmedMiddle = middleName.trim();
+    const trimmedLast = lastName.trim();
+    const fullName = [trimmedFirst, trimmedMiddle, trimmedLast].filter(Boolean).join(" ");
 
     // 2026-08 fix: no longer chains .select().single() after the
     // insert. Supabase's insert().select() asks Postgres to RETURN
@@ -176,7 +180,10 @@ function PartnerProgramInner() {
     // value used below (name, email) is already sitting in this
     // component's own state, entered by the applicant a moment ago.
     const { error } = await partnerSupabase.from("partners").insert({
-      name: name.trim(),
+      name: fullName,
+      first_name: trimmedFirst,
+      middle_name: trimmedMiddle || null,
+      last_name: trimmedLast,
       email: trimmedEmail,
       phone: trimmedPhone,
       state: stateVal,
@@ -184,7 +191,6 @@ function PartnerProgramInner() {
       date_of_birth: dob,
       vendor_finding_plan: vendorFindingPlan.trim(),
       status: "pending",
-      referred_by: referredBy,
     });
 
     if (error) {
@@ -200,7 +206,7 @@ function PartnerProgramInner() {
         body: JSON.stringify({
           template: "partnerApplicationReceived",
           to: trimmedEmail,
-          args: { name: name.trim() },
+          args: { name: fullName },
         }),
       });
     } catch (err) {
@@ -334,8 +340,14 @@ function PartnerProgramInner() {
               <h2 className={styles.ppTextCenter}>Get Started</h2>
 
               <div className={styles.ppForm}>
-                <label htmlFor="partner-name">Full Name</label>
-                <input id="partner-name" type="text" placeholder="Enter your name" className={styles.ppInput} value={name} onChange={(e) => setName(e.target.value)} />
+                <label htmlFor="partner-first-name">First Name</label>
+                <input id="partner-first-name" type="text" placeholder="Enter your first name" className={styles.ppInput} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+
+                <label htmlFor="partner-middle-name">Middle Name (optional)</label>
+                <input id="partner-middle-name" type="text" placeholder="Enter your middle name" className={styles.ppInput} value={middleName} onChange={(e) => setMiddleName(e.target.value)} />
+
+                <label htmlFor="partner-last-name">Last Name</label>
+                <input id="partner-last-name" type="text" placeholder="Enter your last name" className={styles.ppInput} value={lastName} onChange={(e) => setLastName(e.target.value)} />
 
                 <label htmlFor="partner-email">Email Address</label>
                 <input id="partner-email" type="email" placeholder="name@email.com" className={styles.ppInput} value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -406,9 +418,17 @@ function PartnerProgramInner() {
               <div className={styles.ppRewardCard}>
                 <div className={styles.ppCardIcon}><i className="fa-solid fa-sack-dollar"></i></div>
                 <h3>High Commission</h3>
-                <p>Earn 20% commission on every paid vendor you bring, plus 10% when their plan renews. You earn on monthly and yearly sales — push the yearly plan, because yearly sales count toward your bonuses.</p>
+                <p>Earn 20% commission on every payment a vendor you bring makes in their first 12 months, then 10% on renewals after that. You earn on monthly and yearly plans — push the yearly plan, because yearly sales count toward your bonuses.</p>
                 <h2 className={styles.ppCardValue}>20%</h2>
-                <small>ON FIRST PAYMENT</small>
+                <small>ON EVERY PAYMENT IN THE FIRST 12 MONTHS</small>
+              </div>
+
+              <div className={styles.ppRewardCard}>
+                <div className={styles.ppCardIcon}><i className="fa-solid fa-store"></i></div>
+                <h3>Free Vendor Reward</h3>
+                <p>Earn ₦200 for each free vendor you register who completes onboarding with at least 2 products or services (each with a good-quality image and a good description) and stays live for 7 days. Up to 50 a month, while monthly rewards are open. Paid separately from your commission.</p>
+                <h2 className={styles.ppCardValue}>₦200</h2>
+                <small>PER QUALIFIED FREE VENDOR</small>
               </div>
 
               <div className={`${styles.ppRewardCard} ${styles.ppRewardFeatured}`}>
@@ -422,10 +442,10 @@ function PartnerProgramInner() {
 
               <div className={styles.ppRewardCard}>
                 <div className={styles.ppCardIcon}><i className="fa-solid fa-users"></i></div>
-                <h3>Growth Rewards</h3>
-                <p>Refer other partners and earn a 5% override on their commissions — paid separately by Spotlight, never deducted from what they earn.</p>
+                <h3>Zonal Partner</h3>
+                <p>Reach 50 active yearly-plan vendors and you may be invited to become the Zonal Partner for your zone. You then earn 5% of the commissions earned by the partners in your zone — paid by Spotlight on top, never deducted from them. You still earn 20% on your own vendors.</p>
                 <h2 className={styles.ppCardValue}>5%</h2>
-                <small>OVERRIDE ON THEIR COMMISSION</small>
+                <small>OF YOUR ZONE&apos;S COMMISSIONS</small>
               </div>
 
               <div className={styles.ppRewardCard}>
@@ -444,7 +464,7 @@ function PartnerProgramInner() {
 
             <p className={styles.ppRewardsNote}>
               <i className="fa-solid fa-clock"></i>
-              Commissions are worked out on the cash a vendor actually pays — free bonus months do not change them — and become available 7 days after a payment is confirmed. Full terms on the{" "}
+              Commissions are worked out on the cash a vendor actually pays — free bonus months do not change them — and become available 7 days after a payment is confirmed. Free-vendor rewards are paid in the first week of the following month. Full terms on the{" "}
               <a href="/partner-legal#terms">Partner Terms page</a>.
             </p>
 

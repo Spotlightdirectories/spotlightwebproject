@@ -62,14 +62,17 @@ const MONTHLY_PRICES_NAIRA: Record<string, number> = {
 
 const FAQS = [
   { q: "1. Who can join the Spotlight Partner Programme?", a: "Anyone 18 or older with a valid email, phone number, and Nigerian state/LGA of residence can apply. There's no cost to apply, and no minimum sales quota to maintain your account." },
-  { q: "2. How do I get paid?", a: "You earn 20% of a vendor's first payment and 10% of the payment they make when their plan renews, for as long as they stay subscribed and you remain their referring partner. You earn on both monthly and yearly sales, but yearly sales count toward your bonuses, so push the yearly plan. Commission is worked out on the cash the vendor actually pays: free bonus months do not change it, and a yearly plan bought during the launch offer renews at month 15, which is when your 10% is paid. If someone you referred becomes a partner too, you earn an additional 5% override on their vendor commissions (one level only — this is not a multi-level structure)." },
+  { q: "2. How do I get paid?", a: "You earn 20% of every payment a vendor you brought makes during their first 12 months, and 10% of their renewals after that, for as long as they stay subscribed and you remain their referring partner. You earn on both monthly and yearly sales, but yearly sales count toward your bonuses, so push the yearly plan. Commission is worked out on the cash the vendor actually pays: free bonus months do not change it, and a yearly plan bought during the launch offer renews at month 15, which is when your 10% is paid. You also earn ₦200 for each free vendor you register who qualifies, paid separately." },
   { q: "3. When does a commission become available to withdraw?", a: "Commissions start as 'pending' and move to 'available' automatically 7 days after the vendor's payment is confirmed. This hold protects against refunds and payment disputes. You'll see the exact unlock date next to each commission in your dashboard." },
-  { q: "4. When and how are payouts processed?", a: "Payouts are processed between the 1st and 5th of each month, by bank transfer to the account you provide when your payout is due. The minimum payout amount is ₦10,000 — balances below that roll over to the next month." },
-  { q: "5. What is the monthly bonus?", a: "You earn a flat ₦50,000 bonus for every 50 yearly-plan vendor commissions you generate within the same calendar month. This is tracked automatically and shown as a progress bar on your dashboard." },
+  { q: "4. When and how are payouts processed?", a: "Commissions are processed between the 1st and 5th of each month, by bank transfer to the account you provide. The minimum payout amount is ₦10,000 — balances below that roll over to the next month. Free-vendor rewards are paid in the first week of the following month, before the 10th. We cannot release any payment until you have submitted your Tax ID and payout details." },
+  { q: "5. What is the monthly bonus?", a: "You earn a flat ₦50,000 bonus when you reach 50 yearly-plan paid vendors within the same calendar month. Monthly plans do not count toward it. This is tracked automatically and shown as a progress bar on your dashboard." },
   { q: "6. What happens if a vendor refunds or cancels?", a: "Spotlight's refund window for vendors is 7 days from payment. If a vendor refunds within that window, any related pending commission is reversed before it becomes available. Commissions that have already been marked available and paid are not clawed back." },
   { q: "7. Can I close my partner account, and what happens to my commissions?", a: "Yes, anytime, from your dashboard's Account section. Closing hides your account and gives you 14 days to change your mind and restore it. After that the closure is final, and within 30 more days your personal data (contact details, date of birth, location, identity document and login) is permanently erased. Closing does not forfeit commissions already earned: available and paid commissions remain yours regardless of account status. We keep the record of your commissions and payouts, the businesses and partners you registered, and your name and referral code, because we must retain them for accounting and reporting. If a commission is still owed to you, we keep your bank details only until it is paid, then erase them." },
   { q: "8. What is the Launch Pack?", a: "When you bring 10 paid yearly vendors, Spotlight sends you 2 branded face caps and 2 branded t-shirts to wear while you promote. It is a one-time marketing pack, not a repeating reward. Any later pack is decided by Spotlight management. Only yearly plans count toward the 10." },
   { q: "9. What offers can I tell vendors about?", a: "Every vendor can start free on the On the Map plan, with no card required. Any yearly plan (Standard, Enterprise or Elite) paid on or before 31 December 2026 gets 3 extra months free, for a new purchase or a renewal. Monthly plans do not get the bonus. Always state the offer exactly as written here and never promise anything else." },
+  { q: "10. How does the ₦200 free-vendor reward work?", a: "You earn ₦200 for each free vendor you register who completes full onboarding, has at least 2 products or services (each with a good-quality image and a good description), stays live for 7 days, and passes our automatic checks. A good-quality image is clear, in focus and well lit, shows the actual product or service (not a logo, screenshot or someone else's photo), and is at least 800×800 pixels. You do not wait for approval vendor by vendor: qualifying claims are approved together once a month. You can earn it for up to 50 free vendors a month. Rewards come from a monthly rewards pool: when a month's pool is used up, rewards pause until the next month and qualified claims that were not approved are not carried over. Approved rewards are paid in the first week of the following month, before the 10th." },
+  { q: "11. What is a Zonal Partner?", a: "Nigeria is divided into partner zones. When you have 50 yearly-plan vendors active at the same time, you may be offered the Zonal Partner role for your zone. Spotlight contacts you first to confirm that you are ready, able and willing, and you may decline. A Zonal Partner earns 5% of the commissions earned by the partners in the zone, paid by Spotlight on top and never deducted from them, and still earns 20% on their own vendors. There is one Zonal Partner per zone." },
+  { q: "12. Why do you ask for my Tax ID, and will tax be deducted?", a: "Nigerian tax rules require us to keep a Tax ID on record for people we pay, so we cannot release any payment without it. No tax will be deducted from your earnings for now. We will review this in the second quarter of 2027 and tell every partner before any change takes effect." },
 ];
 
 export default function PartnerLegalPage() {
@@ -80,14 +83,22 @@ export default function PartnerLegalPage() {
   const [calcCycle, setCalcCycle] = useState<"monthly" | "yearly">("yearly");
   const [newVendors, setNewVendors] = useState(5);
   const [renewals, setRenewals] = useState(5);
+  const [otherPayments, setOtherPayments] = useState(0);
+  const [freeVendors, setFreeVendors] = useState(0);
 
   const calcPrice = calcCycle === "yearly" ? YEARLY_PRICES_NAIRA[calcPlan] : MONTHLY_PRICES_NAIRA[calcPlan];
   const firstPaymentCommission = Math.round(calcPrice * 0.2 * newVendors);
+  // Later monthly payments (still 20% in a vendor's first 12 months) only exist on monthly plans;
+  // a yearly vendor pays once a year, so this line is hidden and ignored for yearly.
+  const otherPaymentsEffective = calcCycle === "monthly" ? otherPayments : 0;
+  const otherPaymentsCommission = Math.round(calcPrice * 0.2 * otherPaymentsEffective);
   const renewalCommission = Math.round(calcPrice * 0.1 * renewals);
+  const freeVendorReward = Math.min(freeVendors, 50) * 200;
   const yearlyCommissionCount = calcCycle === "yearly" ? newVendors + renewals : 0;
   const bonusesEarned = Math.floor(yearlyCommissionCount / 50);
   const bonusProgress = yearlyCommissionCount % 50;
-  const estimatedTotal = firstPaymentCommission + renewalCommission + bonusesEarned * 50000;
+  const estimatedTotal =
+    firstPaymentCommission + otherPaymentsCommission + renewalCommission + freeVendorReward + bonusesEarned * 50000;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -128,17 +139,42 @@ export default function PartnerLegalPage() {
                 <div className={styles.plBlock}>
                   <h3>1. Commission Structure</h3>
                   <ul>
-                    <li>20% commission on a vendor&apos;s first payment</li>
-                    <li>10% commission when that vendor&apos;s plan renews. A yearly plan bought during the launch offer includes 3 free months, so its first renewal falls at month 15 and the 10% is paid then</li>
+                    <li>20% commission on every payment a vendor you brought makes in their first 12 months, on both monthly and yearly plans</li>
+                    <li>10% commission on that vendor&apos;s renewals after their first 12 months. A yearly plan bought during the launch offer includes 3 free months, so its first renewal falls at month 15 and is paid at 10%</li>
                     <li>Commission is worked out on the cash the vendor actually pays. Free bonus months do not change it</li>
-                    <li>You earn on both monthly and yearly sales. Yearly sales count toward your bonuses</li>
-                    <li>₦50,000 bonus upon reaching 50 yearly-paid vendors in a month</li>
+                    <li>Yearly sales count toward your bonuses; monthly plans do not</li>
+                    <li>₦50,000 bonus upon reaching 50 yearly-plan paid vendors in a calendar month</li>
                     <li>Launch Pack: when you bring 10 paid yearly vendors, Spotlight sends you 2 branded face caps and 2 branded t-shirts, once only. Any later pack is decided by Spotlight management</li>
+                    <li>Commissions and the free-vendor reward are paid separately; one does not reduce the other</li>
                   </ul>
                 </div>
 
                 <div className={styles.plBlock}>
-                  <h3>2. Refund Policy</h3>
+                  <h3>2. Free-Vendor Reward</h3>
+                  <ul>
+                    <li>₦200 for each free vendor you register who qualifies</li>
+                    <li>A free vendor qualifies when they have completed full onboarding, have at least 2 products or services (each with a good-quality image and a good description), stay live for 7 days after onboarding, and pass Spotlight&apos;s automatic checks against duplicate, fake or self-owned listings</li>
+                    <li>A good-quality image is clear, in focus and well lit, shows the actual product or service (not a logo, screenshot or someone else&apos;s photo), and is at least 800×800 pixels</li>
+                    <li>Qualifying claims are approved together by Spotlight management once a month, so you never have to wait for a vendor-by-vendor approval</li>
+                    <li>A maximum of 50 free vendors per partner per month</li>
+                    <li>Free-vendor rewards come from a monthly rewards pool set by Spotlight. They are approved first come, first served. When a month&apos;s pool is used up, rewards are paused until the next month, and qualified claims that were not approved are not carried over</li>
+                    <li>Approved rewards are paid in the first week of the following month, before the 10th</li>
+                  </ul>
+                </div>
+
+                <div className={styles.plBlock}>
+                  <h3>3. Zonal Partner</h3>
+                  <ul>
+                    <li>Nigeria is divided into partner zones. When you have 50 yearly-plan vendors active at the same time, you may be offered the role of Zonal Partner for your zone. There is no deadline, and each zone is reviewed every 6 months</li>
+                    <li>Spotlight will contact you to confirm that you are ready, able and willing to take up the role. The role starts only when Spotlight confirms it, and you may decline</li>
+                    <li>A Zonal Partner earns 5% of the commissions earned by the partners in their zone. Spotlight pays this on top; it is never deducted from any partner&apos;s own earnings</li>
+                    <li>Your own vendors still earn you 20% as normal</li>
+                    <li>There is one Zonal Partner per zone. If the role becomes free, it is offered to the next partner in that zone who reached 50 earliest. Zone boundaries may be adjusted for a valid reason, and affected partners will be informed</li>
+                  </ul>
+                </div>
+
+                <div className={styles.plBlock}>
+                  <h3>4. Refund Policy</h3>
                   <ul>
                     <li>Refunds allowed within 7 days</li>
                     <li>No refunds after 7 days</li>
@@ -147,7 +183,7 @@ export default function PartnerLegalPage() {
                 </div>
 
                 <div className={styles.plBlock}>
-                  <h3>3. Commission Eligibility</h3>
+                  <h3>5. Commission Eligibility</h3>
                   <ul>
                     <li>Commissions become available 7 days after a payment is confirmed</li>
                     <li>Refunded transactions cancel commissions</li>
@@ -155,7 +191,7 @@ export default function PartnerLegalPage() {
                 </div>
 
                 <div className={styles.plBlock}>
-                  <h3>4. Partner Responsibility</h3>
+                  <h3>6. Partner Responsibility</h3>
                   <ul>
                     <li>Partners must communicate the refund policy clearly</li>
                     <li>Misrepresentation may lead to suspension</li>
@@ -163,36 +199,29 @@ export default function PartnerLegalPage() {
                 </div>
 
                 <div className={styles.plBlock}>
-                  <h3>5. Growth Reward (Referred Partners)</h3>
+                  <h3>7. Payout Policy</h3>
                   <ul>
-                    <li>5% override on the commission a partner you refer earns — not 5% of the vendor&apos;s payment</li>
-                    <li>Paid separately by Spotlight — never deducted from the referred partner&apos;s own earnings</li>
-                    <li>Applies only to active partners</li>
-                    <li>Limited to one level, not a multi-level structure</li>
+                    <li>Commissions are processed between the 1st and 5th of each month. The minimum payout is ₦10,000</li>
+                    <li>Free-vendor rewards are paid in the first week of the following month, before the 10th</li>
+                    <li>No payment can be released until you have submitted your Tax ID and payout details</li>
                   </ul>
                 </div>
 
                 <div className={styles.plBlock}>
-                  <h3>6. Payout Policy</h3>
-                  <ul>
-                    <li>Payouts processed between the 1st and 5th of each month</li>
-                    <li>Minimum payout is ₦10,000</li>
-                  </ul>
-                </div>
-
-                <div className={styles.plBlock}>
-                  <h3>7. Fraud &amp; Abuse</h3>
+                  <h3>8. Fraud &amp; Abuse</h3>
                   <ul>
                     <li>No fake or duplicate vendors</li>
-                    <li>No self-referrals</li>
+                    <li>No self-referrals, and no registering a business you own or are connected to as a free vendor</li>
                     <li>Violations may lead to suspension and loss of earnings</li>
                   </ul>
                 </div>
 
                 <div className={styles.plBlock}>
-                  <h3>8. Identity &amp; Payment Compliance</h3>
+                  <h3>9. Identity, Tax &amp; Payment Compliance</h3>
                   <ul>
-                    <li>Valid ID (e.g. NIN) may be required before payout</li>
+                    <li>A valid ID (NIN) is required before payout</li>
+                    <li>A valid Tax ID is required before any payment is made to you. Nigerian tax rules require us to keep it on record for people we pay</li>
+                    <li>No tax will be deducted from your earnings for now. Spotlight will review this in the second quarter of 2027 and tell every partner before any change takes effect</li>
                     <li>Account name must match payment details</li>
                     <li>Spotlight may suspend accounts with inconsistencies</li>
                   </ul>
@@ -218,6 +247,8 @@ export default function PartnerLegalPage() {
                     <li>Referral activity and earnings data</li>
                     <li>Partner ID and account information</li>
                     <li>Government-issued ID (e.g. NIN) for verification</li>
+                    <li>Tax ID, kept on record because we must have it before paying you</li>
+                    <li>A passport-style photo, shown (with your first name and the first letter of your last name) only to other approved partners on the private Partners Board</li>
                     <li>Bank account details for payouts</li>
                   </ul>
                 </div>
@@ -320,6 +351,21 @@ export default function PartnerLegalPage() {
                     <li>Stay available to assist</li>
                   </ul>
                 </div>
+
+                <div className={styles.plBlock}>
+                  <h3>5. Helping a Vendor Take a Good Photo</h3>
+                  <p>A free vendor only counts once they have at least 2 products or services, each with a good-quality image. Help them get it right the first time, on the spot:</p>
+                  <ul>
+                    <li>Use natural daylight, near a window or outside. Avoid dark rooms and harsh flash</li>
+                    <li>Use a plain, tidy background, such as a clean table or wall</li>
+                    <li>Wipe the phone camera lens first</li>
+                    <li>Hold the phone steady with both hands and tap the screen to focus before you shoot</li>
+                    <li>Fill the frame with the product or service. Take a photo of the real item, not a logo, a screenshot or someone else&apos;s picture</li>
+                    <li>Turn off filters and do not add text or watermarks</li>
+                    <li>Use a photo at least 800×800 pixels, saved as JPG or PNG (most phone photos already are)</li>
+                    <li>Write a short, honest description of at least a couple of sentences about what it is and why customers will like it</li>
+                  </ul>
+                </div>
               </div>
             )}
 
@@ -406,7 +452,21 @@ export default function PartnerLegalPage() {
                       onChange={(e) => setNewVendors(Math.max(0, Number(e.target.value)))}
                     />
 
-                    <label htmlFor="calc-renewals">Renewals this month</label>
+                    {calcCycle === "monthly" && (
+                      <>
+                        <label htmlFor="calc-other">Later monthly payments this month from vendors still in their first 12 months</label>
+                        <input
+                          id="calc-other"
+                          type="number"
+                          min={0}
+                          className={styles.plInput}
+                          value={otherPayments}
+                          onChange={(e) => setOtherPayments(Math.max(0, Number(e.target.value)))}
+                        />
+                      </>
+                    )}
+
+                    <label htmlFor="calc-renewals">Renewals this month from vendors past their first 12 months</label>
                     <input
                       id="calc-renewals"
                       type="number"
@@ -414,6 +474,16 @@ export default function PartnerLegalPage() {
                       className={styles.plInput}
                       value={renewals}
                       onChange={(e) => setRenewals(Math.max(0, Number(e.target.value)))}
+                    />
+
+                    <label htmlFor="calc-free">Qualified free vendors this month (up to 50)</label>
+                    <input
+                      id="calc-free"
+                      type="number"
+                      min={0}
+                      className={styles.plInput}
+                      value={freeVendors}
+                      onChange={(e) => setFreeVendors(Math.max(0, Number(e.target.value)))}
                     />
                   </div>
 
@@ -426,13 +496,23 @@ export default function PartnerLegalPage() {
                       <span>First-payment commissions (20%)</span>
                       <strong>₦{firstPaymentCommission.toLocaleString()}</strong>
                     </div>
+                    {calcCycle === "monthly" && (
+                      <div className={styles.plCalcRow}>
+                        <span>Later monthly payments in first year (20%)</span>
+                        <strong>₦{otherPaymentsCommission.toLocaleString()}</strong>
+                      </div>
+                    )}
                     <div className={styles.plCalcRow}>
                       <span>Renewal commissions (10%)</span>
                       <strong>₦{renewalCommission.toLocaleString()}</strong>
                     </div>
+                    <div className={styles.plCalcRow}>
+                      <span>Free-vendor rewards (₦200 each)</span>
+                      <strong>₦{freeVendorReward.toLocaleString()}</strong>
+                    </div>
                     {calcCycle === "yearly" && (
                       <div className={styles.plCalcRow}>
-                        <span>Monthly bonuses earned (₦50,000 / 50 yearly commissions)</span>
+                        <span>Monthly bonuses earned (₦50,000 per 50 yearly-plan vendors)</span>
                         <strong>{bonusesEarned} (₦{(bonusesEarned * 50000).toLocaleString()}) — {bonusProgress}/50 toward next</strong>
                       </div>
                     )}
@@ -442,7 +522,7 @@ export default function PartnerLegalPage() {
                     </div>
                     <p className={styles.plCalcNote}>
                       <i className="fa-solid fa-clock"></i>
-                      All commissions become available 7 days after each payment is confirmed. Doesn&apos;t include 5% override earnings from any sub-partners you&apos;ve referred.
+                      All commissions become available 7 days after each payment is confirmed. Free-vendor rewards are paid in the first week of the following month, while monthly rewards are open. Doesn&apos;t include the 5% Zonal Partner earnings, which only apply if you are confirmed as a Zonal Partner.
                     </p>
                   </div>
                 </div>

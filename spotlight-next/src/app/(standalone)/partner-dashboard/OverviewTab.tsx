@@ -27,7 +27,10 @@ type Props = {
   paid: number;
   total: number;
   paidVendorCount: number;
-  referredPartnersCount: number;
+  yearlyActive: number;
+  yearlyTarget: number;
+  zoneName: string | null;
+  rewardsStatus: "open" | "paused" | null;
   monthlyQualified: number;
   bonusProgress: number;
   monthlyBonusEarned: number;
@@ -40,43 +43,37 @@ export default function OverviewTab({
   paid,
   total,
   paidVendorCount,
-  referredPartnersCount,
+  yearlyActive,
+  yearlyTarget,
+  zoneName,
+  rewardsStatus,
   monthlyQualified,
   bonusProgress,
   monthlyBonusEarned,
 }: Props) {
-  const [copiedKey, setCopiedKey] = useState<"vendor" | "partner" | null>(null);
+  const [copied, setCopied] = useState(false);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const vendorLink = `${origin}/getlisted?ref=${referralCode}`;
-  const partnerLink = `${origin}/partner-program?ref=${referralCode}`;
 
-  function copyLink(key: "vendor" | "partner", link: string) {
+  function copyLink(link: string) {
     navigator.clipboard.writeText(link).then(() => {
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 2000);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     });
   }
 
   return (
     <>
-      {/* REFERRAL LINKS */}
+      {/* REFERRAL LINK — 2026-12: the separate "new partner" link is gone
+          because recruiting other partners no longer earns a commission. */}
       <div className="pd-section">
-        <h2 className="pd-section-heading">Your Referral Links</h2>
+        <h2 className="pd-section-heading">Your Referral Link</h2>
         <p className="pd-section-note">
-          You have two separate links, both built from your same referral code — use the right one depending on who
-          you&apos;re inviting.
+          Share this link with a business so that their sign-up is credited to you.
         </p>
-
-        <p style={{ fontWeight: 600, marginBottom: 6 }}>For a business (vendor sign-up)</p>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 16 }}>
-          <code style={{ background: "var(--color-surface-alt)", padding: "8px 12px", borderRadius: 6 }}>{vendorLink}</code>
-          <button className="pd-btn" onClick={() => copyLink("vendor", vendorLink)}>{copiedKey === "vendor" ? "Copied!" : "Copy Link"}</button>
-        </div>
-
-        <p style={{ fontWeight: 600, marginBottom: 6 }}>For a new partner (sub-partner sign-up)</p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-          <code style={{ background: "var(--color-surface-alt)", padding: "8px 12px", borderRadius: 6 }}>{partnerLink}</code>
-          <button className="pd-btn" onClick={() => copyLink("partner", partnerLink)}>{copiedKey === "partner" ? "Copied!" : "Copy Link"}</button>
+          <code style={{ background: "var(--color-surface-alt)", padding: "8px 12px", borderRadius: 6 }}>{vendorLink}</code>
+          <button className="pd-btn" onClick={() => copyLink(vendorLink)}>{copied ? "Copied!" : "Copy Link"}</button>
         </div>
       </div>
 
@@ -111,7 +108,7 @@ export default function OverviewTab({
             <thead>
               <tr>
                 <th>Paid Vendors</th>
-                <th>Referred Partners</th>
+                <th>Yearly-Plan Vendors (Active)</th>
                 <th>This Month (Yearly)</th>
                 <th>Bonus Progress</th>
               </tr>
@@ -119,13 +116,29 @@ export default function OverviewTab({
             <tbody>
               <tr>
                 <td>{paidVendorCount}</td>
-                <td>{referredPartnersCount}</td>
+                <td>{yearlyActive} / {yearlyTarget}</td>
                 <td>{monthlyQualified}</td>
                 <td>{bonusProgress} / 50</td>
               </tr>
             </tbody>
           </table>
         </div>
+        <p className="pd-section-note" style={{ marginTop: 12 }}>
+          Progress toward Zonal Partner{zoneName ? ` for ${zoneName}` : ""}: {yearlyActive} of {yearlyTarget} active
+          yearly-plan vendors.
+        </p>
+        <div className="pd-progress-track">
+          <div
+            className="pd-progress-fill"
+            style={{ width: `${Math.min(100, yearlyTarget > 0 ? (yearlyActive / yearlyTarget) * 100 : 0)}%` }}
+          />
+        </div>
+        {rewardsStatus && (
+          <p style={{ marginTop: 12 }}>
+            <strong>Free-vendor rewards this month:</strong>{" "}
+            {rewardsStatus === "open" ? "Open" : "Paused until next month"}
+          </p>
+        )}
       </div>
 
       {/* MONTHLY BONUS */}
@@ -140,7 +153,7 @@ export default function OverviewTab({
               <tr>
                 <td>50 Yearly Vendors</td>
                 <td>{monthlyQualified}</td>
-                <td>₦30,000</td>
+                <td>₦50,000</td>
                 <td>{monthlyBonusEarned > 0 ? `₦${monthlyBonusEarned.toLocaleString()} Earned` : "Not Achieved"}</td>
               </tr>
             </tbody>

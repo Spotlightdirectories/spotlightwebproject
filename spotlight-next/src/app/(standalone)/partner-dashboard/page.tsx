@@ -51,22 +51,28 @@
 //    "closed" screen + signs the partner out.
 // ===============================================================
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { partnerSupabase, getPartnerSession, setPartnerSession, clearPartnerSession } from "@/lib/partnerSupabase";
-import type { PartnerRow, CommissionRow, DownlinePartner } from "./types";
+import type { PartnerRow, CommissionRow, PartnerProgress, BoardRow, ZonePartnerRow, ZoneVendorRow } from "./types";
 import OverviewTab from "./OverviewTab";
 import EarningsTab from "./EarningsTab";
-import DownlineTab from "./DownlineTab";
+import BoardTab from "./BoardTab";
+import ZoneTab from "./ZoneTab";
+import TaxIdBanner from "./TaxIdBanner";
 import AccountTab from "./AccountTab";
 import NotificationBell, { PARTNER_TARGET_TAB } from "@/components/NotificationBell";
 
-type TabKey = "overview" | "earnings" | "downline" | "account";
+// 2026-12 (new Partner Programme): the old Downline tab (5% override on
+// referred partners) is replaced by the private Partners Board, and a
+// "My Zone" tab appears only for a confirmed zonal partner.
+type TabKey = "overview" | "earnings" | "board" | "zone" | "account";
 
 const TABS: { key: TabKey; label: string; icon: string }[] = [
   { key: "overview", label: "Overview", icon: "fa-solid fa-gauge" },
   { key: "earnings", label: "Earnings", icon: "fa-solid fa-sack-dollar" },
-  { key: "downline", label: "Downline", icon: "fa-solid fa-users" },
+  { key: "board", label: "Partners Board", icon: "fa-solid fa-users" },
+  { key: "zone", label: "My Zone", icon: "fa-solid fa-map-location-dot" },
   { key: "account", label: "Account", icon: "fa-solid fa-user-gear" },
 ];
 
@@ -77,9 +83,12 @@ export default function PartnerDashboardPage() {
   const [partner, setPartner] = useState<PartnerRow | null>(null);
   const [closedOut, setClosedOut] = useState(false);
   const [commissions, setCommissions] = useState<CommissionRow[]>([]);
-  const [downline, setDownline] = useState<DownlinePartner[]>([]);
-  const [downlineVendorCounts, setDownlineVendorCounts] = useState<Record<string, number>>({});
   const [isActive, setIsActive] = useState(false);
+  const [progress, setProgress] = useState<PartnerProgress | null>(null);
+  const [board, setBoard] = useState<BoardRow[]>([]);
+  const [rewardsStatus, setRewardsStatus] = useState<"open" | "paused" | null>(null);
+  const [zonePartners, setZonePartners] = useState<ZonePartnerRow[]>([]);
+  const [zoneVendors, setZoneVendors] = useState<ZoneVendorRow[]>([]);
   const [loadError, setLoadError] = useState("");
 
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
@@ -90,6 +99,10 @@ export default function PartnerDashboardPage() {
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [expanded, setExpanded] = useState(false);
+  // Profile icon in the header (2026-12-25): own passport photo + dropdown
+  const [ownPhotoUrl, setOwnPhotoUrl] = useState<string | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
 
   // ---------------------------------------------------------------
   // LOAD
@@ -110,7 +123,7 @@ export default function PartnerDashboardPage() {
 
     const { data: p, error: partnerError } = await partnerSupabase
       .from("partners")
-      .select("id, name, email, referral_code, account_status, scheduled_deletion_at, created_at")
+      .select("id, name, email, referral_code, account_status, scheduled_deletion_at, created_at, tin_submitted_at")
       .eq("user_id", user.id)
       .maybeSingle();
 
@@ -134,6 +147,24 @@ export default function PartnerDashboardPage() {
     }
 
     setPartner(p as PartnerRow);
+
+    // Own passport photo for the header icon. A failure just leaves the
+    // initial letter showing.
+    try {
+      const { data: photoRow } = await partnerSupabase
+        .from("partners")
+        .select("photo_path")
+        .eq("id", p.id)
+        .maybeSingle();
+      if (photoRow?.photo_path) {
+        const { data: signed } = await partnerSupabase.storage
+          .from("partner-verifications")
+          .createSignedUrl(photoRow.photo_path, 3600);
+        setOwnPhotoUrl(signed?.signedUrl || null);
+      }
+    } catch {
+      /* ignore */
+    }
     setPartnerSession({
       user_id: user.id,
       partner_id: p.id,
@@ -154,35 +185,55 @@ export default function PartnerDashboardPage() {
       setCommissions((commissionData || []) as unknown as CommissionRow[]);
     }
 
-    // 2026-08 fix: reading OTHER partners' rows (the ones referred by
-    // the logged-in partner) was never covered by "Partners can view
-    // own profile" (own row only) -- it silently worked before only
-    // because of the now-removed public read policy. Replaced with a
-    // narrow RPC, scoped server-side to the caller's own downline.
-    const { data: downlineData } = await partnerSupabase.rpc("get_partner_downline");
-
-    const downlineList = (downlineData || []) as DownlinePartner[];
-    setDownline(downlineList);
-
-    const relevantIds = [p.id, ...downlineList.map((d) => d.id)];
+    // "Active" = this partner added a vendor in the last 30 days.
     const { data: vendorRows } = await partnerSupabase
       .from("vendors")
       .select("id, referred_by_partner_id, created_at")
-      .in("referred_by_partner_id", relevantIds);
+      .eq("referred_by_partner_id", p.id);
 
-    const counts: Record<string, number> = {};
     let ownActive = false;
     const now = new Date();
-    (vendorRows || []).forEach((v: { referred_by_partner_id: string | null; created_at: string }) => {
-      if (!v.referred_by_partner_id) return;
-      counts[v.referred_by_partner_id] = (counts[v.referred_by_partner_id] || 0) + 1;
-      if (v.referred_by_partner_id === p.id) {
-        const days = (now.getTime() - new Date(v.created_at).getTime()) / (1000 * 60 * 60 * 24);
-        if (days <= 30) ownActive = true;
-      }
+    (vendorRows || []).forEach((v: { created_at: string }) => {
+      const days = (now.getTime() - new Date(v.created_at).getTime()) / (1000 * 60 * 60 * 24);
+      if (days <= 30) ownActive = true;
     });
-    setDownlineVendorCounts(counts);
     setIsActive(ownActive);
+
+    // New Partner Programme data. Each call is separate so one failure
+    // never blocks the rest of the dashboard.
+    const { data: progressData } = await partnerSupabase.rpc("my_partner_progress").maybeSingle();
+    const prog = (progressData || null) as PartnerProgress | null;
+    setProgress(prog);
+
+    const { data: statusData } = await partnerSupabase.rpc("rewards_status");
+    setRewardsStatus(statusData === "open" || statusData === "paused" ? statusData : null);
+
+    const { data: boardData } = await partnerSupabase.rpc("partners_board");
+    const boardRows = (boardData || []) as BoardRow[];
+    const photoPaths = boardRows.map((r) => r.photo_path).filter((x): x is string => !!x);
+    if (photoPaths.length > 0) {
+      const { data: signed } = await partnerSupabase.storage
+        .from("partner-verifications")
+        .createSignedUrls(photoPaths, 3600);
+      const urlByPath: Record<string, string> = {};
+      (signed || []).forEach((s) => {
+        if (s.path && s.signedUrl) urlByPath[s.path] = s.signedUrl;
+      });
+      boardRows.forEach((r) => {
+        r.photoUrl = r.photo_path ? urlByPath[r.photo_path] || null : null;
+      });
+    }
+    setBoard(boardRows);
+
+    if (prog?.role_status === "active") {
+      const { data: zp } = await partnerSupabase.rpc("zone_partners");
+      const { data: zv } = await partnerSupabase.rpc("zone_vendors");
+      setZonePartners((zp || []) as ZonePartnerRow[]);
+      setZoneVendors((zv || []) as ZoneVendorRow[]);
+    } else {
+      setZonePartners([]);
+      setZoneVendors([]);
+    }
 
     setChecked(true);
   }, [router]);
@@ -190,6 +241,15 @@ export default function PartnerDashboardPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    function onDoc(e: MouseEvent) {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false);
+    }
+    document.addEventListener("click", onDoc);
+    return () => document.removeEventListener("click", onDoc);
+  }, [profileOpen]);
 
   async function handleLogout() {
     await partnerSupabase.auth.signOut();
@@ -228,13 +288,43 @@ export default function PartnerDashboardPage() {
     load();
   }
 
+  // Zonal role: a partner who has reached 50 yearly vendors may decline
+  // the offer, and a confirmed zonal partner may resign. Both need a
+  // written reason (the database refuses anything under 5 characters).
+  async function handleDeclineZonal() {
+    const reason = prompt("Please tell us why you are not taking up the Zonal Partner role (at least 5 characters):");
+    if (!reason) return;
+    const { error } = await partnerSupabase.rpc("partner_decline_zonal_role", { p_reason: reason.trim() });
+    if (error) {
+      alert(`Could not record your decision: ${error.message}`);
+      return;
+    }
+    alert("Thank you. Your decision has been recorded.");
+    load();
+  }
+
+  async function handleResignZonal() {
+    const ok = confirm("Are you sure you want to resign as Zonal Partner? The role will be offered to the next partner in your zone.");
+    if (!ok) return;
+    const reason = prompt("Please tell us why you are resigning (at least 5 characters):");
+    if (!reason) return;
+    const { error } = await partnerSupabase.rpc("partner_resign_zonal_role", { p_reason: reason.trim() });
+    if (error) {
+      alert(`Could not record your resignation: ${error.message}`);
+      return;
+    }
+    alert("Your resignation has been recorded.");
+    setActiveTab("overview");
+    load();
+  }
+
   // ---------------------------------------------------------------
   // DERIVED TOTALS — computed once here, passed down to whichever
   // tab needs them.
   // ---------------------------------------------------------------
   const derived = useMemo(() => {
     let pending = 0, available = 0, paid = 0, total = 0;
-    let vendorTotal = 0, overrideTotal = 0, bonusTotal = 0;
+    let vendorTotal = 0, zonalTotal = 0, bonusTotal = 0;
     const paidVendorIds = new Set<string>();
 
     const now = new Date();
@@ -242,7 +332,6 @@ export default function PartnerDashboardPage() {
     const currentYear = now.getFullYear();
     let monthlyQualified = 0;
     let monthlyBonusEarned = 0;
-    const overrideByDownline: Record<string, number> = {};
 
     commissions.forEach((c) => {
       const amount = Number(c.amount) / 100;
@@ -252,7 +341,7 @@ export default function PartnerDashboardPage() {
       if (c.status === "paid") paid += amount;
 
       if (c.type === "vendor") vendorTotal += amount;
-      if (c.type === "override") overrideTotal += amount;
+      if (c.type === "zonal") zonalTotal += amount;
       if (c.type === "bonus") bonusTotal += amount;
 
       if (c.type === "vendor" && c.vendor_id) paidVendorIds.add(c.vendor_id);
@@ -264,29 +353,32 @@ export default function PartnerDashboardPage() {
         if (c.type === "vendor" && isYearly) monthlyQualified++;
         if (c.type === "bonus") monthlyBonusEarned += amount;
       }
-
-      if (c.type === "override" && c.source_partner_id) {
-        overrideByDownline[c.source_partner_id] = (overrideByDownline[c.source_partner_id] || 0) + amount;
-      }
     });
 
     const bonusProgress = monthlyQualified % 50;
 
     return {
       pending, available, paid, total,
-      vendorTotal, overrideTotal, bonusTotal,
+      vendorTotal, zonalTotal, bonusTotal,
       paidVendorCount: paidVendorIds.size,
       monthlyQualified, monthlyBonusEarned, bonusProgress,
-      overrideByDownline,
     };
   }, [commissions]);
 
-  const referredPartnersCount = downline.length;
+  // The Zone tab only exists for a confirmed zonal partner.
+  const isZonalActive = progress?.role_status === "active";
+  const visibleTabs = TABS.filter((t) => t.key !== "zone" || isZonalActive);
 
   const accountStatus = (() => {
     if (partner?.scheduled_deletion_at) return "Closing";
     if (partner?.account_status === "closed") return "Closed";
-    return isActive ? "Active" : "Inactive";
+    if (isActive) return "Active";
+    // A partner who joined within the last 30 days has had no time to add
+    // a vendor yet, so show "New" instead of a discouraging "Inactive".
+    const joinedDays = partner?.created_at
+      ? (Date.now() - new Date(partner.created_at).getTime()) / (1000 * 60 * 60 * 24)
+      : Infinity;
+    return joinedDays <= 30 ? "New" : "Inactive";
   })();
 
   const daysRemaining = partner?.scheduled_deletion_at
@@ -371,8 +463,37 @@ export default function PartnerDashboardPage() {
               return false;
             }}
           />
-          <span className="pd-name-label">{partner.name || partner.email}</span>
-          <button className="pd-logout-btn" onClick={handleLogout}>Logout</button>
+          <div className="pd-profile" ref={profileRef}>
+            <button
+              type="button"
+              className="pd-avatar-btn"
+              aria-label="Partner account menu"
+              aria-expanded={profileOpen}
+              onClick={() => setProfileOpen((o) => !o)}
+            >
+              {ownPhotoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={ownPhotoUrl} alt="Your profile" />
+              ) : (
+                ((partner.name || partner.email || "P").trim().charAt(0) || "P").toUpperCase()
+              )}
+            </button>
+            {profileOpen && (
+              <div className="pd-profile-panel">
+                <div className="pd-profile-name">{partner.name || partner.email}</div>
+                <button
+                  type="button"
+                  className="pd-profile-item"
+                  onClick={() => { setActiveTab("overview"); setProfileOpen(false); }}
+                >
+                  <i className="fa-solid fa-gauge"></i> Partner Dashboard
+                </button>
+                <button type="button" className="pd-profile-item pd-profile-logout" onClick={handleLogout}>
+                  <i className="fa-solid fa-right-from-bracket"></i> Log out
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -389,9 +510,22 @@ export default function PartnerDashboardPage() {
         </div>
       )}
 
+      {!partner.tin_submitted_at && <TaxIdBanner onSaved={load} />}
+
+      {progress?.role_status === "eligible" && (
+        <div className="pd-closing-notice" style={{ margin: "16px 24px 0" }}>
+          <p style={{ margin: "0 0 8px" }}>
+            <strong>Congratulations — you have reached 50 yearly-plan vendors!</strong> You are next in line to become
+            the Zonal Partner for {progress.zone_name || "your zone"}. Spotlight will contact you to confirm that you are
+            ready, able and willing to take up the role. If you would rather not, you can decline below.
+          </p>
+          <button className="pd-restore-btn" onClick={handleDeclineZonal}>Decline the role</button>
+        </div>
+      )}
+
       <div className="pd-body">
         <aside className={`pd-sidebar${mobileSidebarOpen ? " active" : ""}`}>
-          {TABS.map((t) => (
+          {visibleTabs.map((t) => (
             <button
               key={t.key}
               className={`pd-nav-item${activeTab === t.key ? " active" : ""}`}
@@ -416,7 +550,10 @@ export default function PartnerDashboardPage() {
               paid={derived.paid}
               total={derived.total}
               paidVendorCount={derived.paidVendorCount}
-              referredPartnersCount={referredPartnersCount}
+              yearlyActive={progress?.yearly_active ?? 0}
+              yearlyTarget={progress?.target ?? 50}
+              zoneName={progress?.zone_name ?? null}
+              rewardsStatus={rewardsStatus}
               monthlyQualified={derived.monthlyQualified}
               bonusProgress={derived.bonusProgress}
               monthlyBonusEarned={derived.monthlyBonusEarned}
@@ -426,7 +563,7 @@ export default function PartnerDashboardPage() {
           {activeTab === "earnings" && (
             <EarningsTab
               vendorTotal={derived.vendorTotal}
-              overrideTotal={derived.overrideTotal}
+              zonalTotal={derived.zonalTotal}
               bonusTotal={derived.bonusTotal}
               commissions={commissions}
               search={search}
@@ -441,11 +578,14 @@ export default function PartnerDashboardPage() {
             />
           )}
 
-          {activeTab === "downline" && (
-            <DownlineTab
-              downline={downline}
-              downlineVendorCounts={downlineVendorCounts}
-              overrideByDownline={derived.overrideByDownline}
+          {activeTab === "board" && <BoardTab rows={board} rewardsStatus={rewardsStatus} />}
+
+          {activeTab === "zone" && isZonalActive && (
+            <ZoneTab
+              zoneName={progress?.zone_name ?? null}
+              partners={zonePartners}
+              vendors={zoneVendors}
+              onResign={handleResignZonal}
             />
           )}
 

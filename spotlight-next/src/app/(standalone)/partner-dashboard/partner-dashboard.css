@@ -152,6 +152,67 @@
 
 .pd-logout-btn:hover { background: #c0392b; border-color: #c0392b; }
 
+/* Header profile icon + dropdown (photo or initial) */
+.pd-profile { position: relative; display: flex; align-items: center; }
+
+.pd-avatar-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid var(--color-primary, #e6c200);
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--color-primary, #e6c200);
+  color: #000;
+  font-weight: 600;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pd-avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
+
+.pd-profile-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px;
+  min-width: 210px;
+  background: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  z-index: 300;
+}
+.pd-profile-name {
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  color: #aaaaaa;
+  border-bottom: 1px solid #333;
+  margin-bottom: 4px;
+}
+.pd-profile-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 0.9rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  white-space: nowrap;
+}
+.pd-profile-item:hover { background: #2a2a2a; }
+.pd-profile-logout { color: #ff6b6b; border-top: 1px solid #333; margin-top: 4px; border-radius: 0 0 6px 6px; }
+
 .pd-content {
   flex: 1;
   min-width: 0;
@@ -329,6 +390,7 @@
 .pd-status-pending { background: #fff7ed; color: #9a3412; }
 .pd-status-available,
 .pd-status-paid,
+.pd-status-new,
 .pd-status-active { background: #dcfce7; color: #166534; }
 .pd-status-closing,
 .pd-status-inactive { background: #fef3c7; color: #92400e; }
@@ -341,6 +403,7 @@
 [data-theme="dark"] .pd-status-pending { background: rgba(154, 52, 18, 0.25); color: #fdba74; }
 [data-theme="dark"] .pd-status-available,
 [data-theme="dark"] .pd-status-paid,
+[data-theme="dark"] .pd-status-new,
 [data-theme="dark"] .pd-status-active { background: rgba(22, 101, 52, 0.25); color: #86efac; }
 [data-theme="dark"] .pd-status-closing,
 [data-theme="dark"] .pd-status-inactive { background: rgba(146, 64, 14, 0.25); color: #fcd34d; }

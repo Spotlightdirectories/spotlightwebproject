@@ -114,6 +114,11 @@ function PartnerCreateAccountForm() {
   const [accountNumber, setAccountNumber] = useState("");
   const [accountName, setAccountName] = useState("");
   const [ninFile, setNinFile] = useState<File | null>(null);
+  // 2026-12: Tax ID (replaces the older "TIN" wording) is collected
+  // with the payout details, and a passport photo for the private
+  // Partners Board is uploaded here too (it needs a signed-in partner).
+  const [taxId, setTaxId] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
 
   useEffect(() => {
     if (!partnerId) {
@@ -173,6 +178,13 @@ function PartnerCreateAccountForm() {
     if (!ninFile) {
       return "Please upload a photo or scan of your NIN (National Identification Number) slip or card.";
     }
+    const taxDigits = taxId.replace(/\D/g, "");
+    if (taxDigits.length < 8 || taxDigits.length > 15) {
+      return "Please enter a valid Tax ID (8 to 15 digits).";
+    }
+    if (!photoFile) {
+      return "Please upload a clear passport-style photo of yourself.";
+    }
     return null;
   }
 
@@ -201,11 +213,25 @@ function PartnerCreateAccountForm() {
       return;
     }
 
+    // Passport photo for the private Partners Board. Saved before the
+    // payout details so a failed photo never leaves setup half-finished.
+    try {
+      const photoResult = await uploadPartnerFile(photoFile as File, "partner_photo");
+      const { error: photoSaveError } = await partnerSupabase.rpc("set_partner_photo", { p_path: photoResult.path });
+      if (photoSaveError) throw new Error(photoSaveError.message);
+    } catch (err) {
+      console.error("Partner photo upload failed:", err);
+      setError(err instanceof Error ? err.message : "Could not upload your photo. Please try again.");
+      setSubmitting(false);
+      return;
+    }
+
     const { error: payoutError } = await partnerSupabase.rpc("submit_partner_payout_details", {
       p_bank_name: bankName.trim(),
       p_account_number: accountNumber.trim(),
       p_account_name: accountName.trim(),
       p_nin_document_path: ninPath,
+      p_tin: taxId.trim(),
     });
 
     if (payoutError) {
@@ -490,6 +516,39 @@ function PartnerCreateAccountForm() {
             />
             <p style={{ fontSize: 12, color: "var(--color-text-muted, #94a3b8)", marginTop: 4 }}>
               Upload a clear photo or scan showing your 11-digit NIN. JPG, PNG, or PDF, up to 4MB.
+            </p>
+          </div>
+          <div>
+            <label htmlFor="taxId">Tax ID</label>
+            <input
+              id="taxId"
+              type="text"
+              inputMode="numeric"
+              placeholder="Your Tax ID number"
+              value={taxId}
+              onChange={(e) => setTaxId(e.target.value)}
+            />
+            <p style={{ fontSize: 12, color: "var(--color-text-muted, #94a3b8)", marginTop: 4 }}>
+              <strong>Why we ask for this:</strong> Nigerian tax rules require us to keep a Tax ID on record for people
+              we pay, and we cannot release any payment without it. No tax will be deducted from your earnings for now.
+              We will review this in the second quarter of 2027 and tell every partner before anything changes.
+            </p>
+          </div>
+
+          <hr style={{ margin: "20px 0", border: "none", borderTop: "1px solid var(--color-border, #e5e7eb)" }} />
+
+          <p style={{ fontWeight: 600, marginBottom: 4 }}>Your Photo</p>
+          <div>
+            <label htmlFor="partnerPhoto">Passport-style photo (JPG or PNG)</label>
+            <input
+              id="partnerPhoto"
+              type="file"
+              accept="image/jpeg,image/png"
+              onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
+            />
+            <p style={{ fontSize: 12, color: "var(--color-text-muted, #94a3b8)", marginTop: 4 }}>
+              A clear photo of your face. It is shown, with your first name and the first letter of your last name, only to
+              other approved Spotlight partners on the private Partners Board — never to the public. Up to 4MB.
             </p>
           </div>
 

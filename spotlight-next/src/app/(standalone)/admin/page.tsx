@@ -34,6 +34,8 @@ import ListingsModerationTab from "./ListingsModerationTab";
 import PartnerApprovalsTab from "./PartnerApprovalsTab";
 import PartnerHistoryTab from "./PartnerHistoryTab";
 import CommissionsTab from "./CommissionsTab";
+import ZonalRolesTab from "./ZonalRolesTab";
+import FreeVendorClaimsTab from "./FreeVendorClaimsTab";
 import PaymentHistoryTab from "./PaymentHistoryTab";
 import SponsorshipHistoryTab from "./SponsorshipHistoryTab";
 import VerificationHistoryTab from "./VerificationHistoryTab";
@@ -52,6 +54,8 @@ type TabKey =
   | "partnerApprovals"
   | "partnerHistory"
   | "commissions"
+  | "zonalRoles"
+  | "freeVendorClaims"
   | "paymentHistory"
   | "sponsorshipHistory"
   | "verificationHistory"
@@ -80,6 +84,8 @@ const TABS: TabDef[] = [
   { key: "partnerApprovals", label: "Pending Partner Approvals", icon: "fa-solid fa-handshake", roles: ["super_admin", "admin"], Component: PartnerApprovalsTab },
   { key: "partnerHistory", label: "Partner History", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin"], Component: PartnerHistoryTab },
   { key: "commissions", label: "Commissions", icon: "fa-solid fa-sack-dollar", roles: ["super_admin", "admin", "finance_admin"], Component: CommissionsTab },
+  { key: "freeVendorClaims", label: "Free-Vendor Claims", icon: "fa-solid fa-store", roles: ["super_admin", "admin", "finance_admin"], Component: FreeVendorClaimsTab },
+  { key: "zonalRoles", label: "Zonal Partners", icon: "fa-solid fa-map-location-dot", roles: ["super_admin", "admin"], Component: ZonalRolesTab },
   { key: "paymentHistory", label: "Payment History", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin", "finance_admin"], Component: PaymentHistoryTab },
   { key: "sponsorshipHistory", label: "Sponsorship History", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin", "finance_admin"], Component: SponsorshipHistoryTab },
   { key: "verificationHistory", label: "Verification History", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin", "verification_admin"], Component: VerificationHistoryTab },

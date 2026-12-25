@@ -187,8 +187,9 @@
 .ppRewards { background: var(--color-surface); }
 
 .ppGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 24px;
 }
 
@@ -200,6 +201,12 @@
   padding: 32px 24px;
   text-align: center;
   transition: var(--transition-normal);
+  /* 3 cards per row (the 5th and 4th sit centred underneath), all the
+     same height, with the big figure pinned to the bottom of each card
+     so the figures line up whatever the description length. */
+  flex: 0 1 calc((100% - 48px) / 3);
+  display: flex;
+  flex-direction: column;
 }
 
 .ppRewardCard:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
@@ -251,6 +258,7 @@
 }
 
 .ppCardValue {
+  margin-top: auto;
   font-size: var(--text-4xl);
   font-weight: var(--font-black);
   color: var(--color-text-primary);
@@ -463,7 +471,7 @@
   .ppHeroSub { max-width: none; }
   .ppHeroImage { height: 260px; margin-top: 24px; }
   .ppCard { padding: 28px 24px; }
-  .ppGrid { grid-template-columns: 1fr; }
+  .ppRewardCard { flex: 1 1 100%; }
   .ppResourceGrid { grid-template-columns: repeat(2, 1fr); }
   .ppLogin { flex-direction: column; }
   .ppLoginLeft { width: 100%; min-height: 200px; }

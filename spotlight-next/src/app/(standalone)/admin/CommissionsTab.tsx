@@ -42,6 +42,7 @@ type CommissionRow = {
     bank_account_number: string | null;
     bank_account_name: string | null;
     nin_document_path: string | null;
+    tin_submitted_at: string | null; // Tax ID on file? (column keeps its older name)
   } | null;
   vendors: { name: string | null } | null;
   vendor_payments: { plan: string | null } | null;
@@ -58,11 +59,13 @@ type PartnerSummary = {
   bankAccountNumber: string | null;
   bankAccountName: string | null;
   ninDocumentPath: string | null;
+  hasTaxId: boolean;
 };
 
 const TYPE_LABELS: Record<string, string> = {
   vendor: "Direct",
-  override: "Override",
+  zonal: "Zonal (5%)",
+  override: "Override (old)",
   bonus: "Bonus",
 };
 
@@ -85,7 +88,7 @@ export default function CommissionsTab({ currentRole }: { currentRole: AdminRole
         status,
         type,
         created_at,
-        partners ( id, name, referral_code, status, bank_name, bank_account_number, bank_account_name, nin_document_path ),
+        partners ( id, name, referral_code, status, bank_name, bank_account_number, bank_account_name, nin_document_path, tin_submitted_at ),
         vendors ( name ),
         vendor_payments ( plan )
       `
@@ -125,6 +128,7 @@ export default function CommissionsTab({ currentRole }: { currentRole: AdminRole
           bankAccountNumber: c.partners?.bank_account_number || null,
           bankAccountName: c.partners?.bank_account_name || null,
           ninDocumentPath: c.partners?.nin_document_path || null,
+          hasTaxId: !!c.partners?.tin_submitted_at,
         };
       }
       const amount = Number(c.amount || 0) / 100;
@@ -203,6 +207,8 @@ export default function CommissionsTab({ currentRole }: { currentRole: AdminRole
                     <span style={{ fontSize: 13 }}>
                       {p.bankAccountName || "—"}<br />
                       {p.bankName || "—"} · {p.bankAccountNumber || "—"}
+                      <br />
+                      Tax ID: {p.hasTaxId ? "on file" : <strong style={{ color: "#b91c1c" }}>missing — cannot be paid</strong>}
                       {p.ninDocumentPath && (
                         <>
                           <br />
@@ -234,7 +240,12 @@ export default function CommissionsTab({ currentRole }: { currentRole: AdminRole
                 <td>₦{Math.round(p.paid).toLocaleString()}</td>
                 <td>
                   {p.available > 0 ? (
-                    <button className="adm-btn adm-approve-btn" disabled={payingId === p.id} onClick={() => payPartner(p.id, p.name)}>
+                    <button
+                      className="adm-btn adm-approve-btn"
+                      disabled={payingId === p.id || !p.hasTaxId}
+                      title={p.hasTaxId ? undefined : "This partner has not submitted a Tax ID yet"}
+                      onClick={() => payPartner(p.id, p.name)}
+                    >
                       {payingId === p.id ? "Processing..." : "Pay"}
                     </button>
                   ) : (

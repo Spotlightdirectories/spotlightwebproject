@@ -21,7 +21,7 @@
 
 import { partnerSupabase } from "@/lib/partnerSupabase";
 
-export type PartnerUploadCategory = "partner_nin";
+export type PartnerUploadCategory = "partner_nin" | "partner_photo";
 
 export async function uploadPartnerFile(
   file: File,
