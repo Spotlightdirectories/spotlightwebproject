@@ -414,16 +414,40 @@ function VendorDashboardInner() {
   const percent = Math.round((score / total) * 100);
   const complete = percent === 100;
 
-  const checklistItems = [
-    { label: "Business name & email", ok: hasBasic },
-    { label: "Address & description", ok: hasDetails },
-    { label: "At least 1 categorized product or service", ok: hasCategory },
-    { label: "WhatsApp & telephone", ok: hasContact },
-    { label: "Business location (map)", ok: hasLocation },
-    { label: "Email verified", ok: emailVerified },
-    { label: "Add at least 1 media", ok: hasMedia },
-    ...(socialApplies ? [{ label: "Add at least 1 social link", ok: hasSocial }] : []),
+  // Where each missing item is fixed (2026-12-26). The red numbers in the
+  // side menu and on the bell count each missing item once, on the tab where
+  // the vendor actually fixes it; tapping a missing line goes to that place.
+  const categoryTab: TabKey | null = showProducts ? "products" : showServices ? "services" : null;
+  function goFix(where: "profile" | "category" | "email" | "media") {
+    if (where === "profile") { switchTab("profile"); return; }
+    if (where === "category") { if (categoryTab) switchTab(categoryTab); return; }
+    if (where === "email") {
+      switchTab("overview");
+      window.setTimeout(() => document.getElementById("vdVerifyEmailRow")?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
+      return;
+    }
+    if (vendor && vendor.slug) window.location.href = `/vendor/${vendor.slug}`;
+  }
+  const checklistItems: { label: string; ok: boolean; fix: "profile" | "category" | "email" | "media" }[] = [
+    { label: "Business name & email", ok: hasBasic, fix: "profile" },
+    { label: "Address & description", ok: hasDetails, fix: "profile" },
+    { label: "At least 1 categorized product or service", ok: hasCategory, fix: "category" },
+    { label: "WhatsApp & telephone", ok: hasContact, fix: "profile" },
+    { label: "Business location (map)", ok: hasLocation, fix: "profile" },
+    { label: "Email verified", ok: emailVerified, fix: "email" },
+    { label: "Add at least 1 media", ok: hasMedia, fix: "media" },
+    ...(socialApplies ? [{ label: "Add at least 1 social link", ok: hasSocial, fix: "media" as const }] : []),
   ];
+  const missingOn = (where: "profile" | "category" | "email" | "media") =>
+    checklistItems.filter((c) => !c.ok && c.fix === where).length;
+  const numOverview = missingOn("email");
+  const numMedia = missingOn("media");
+  const numProfile = (attn.profile || 0) + missingOn("profile");
+  const numProducts = (showProducts ? attn.products || 0 : 0) + (categoryTab === "products" ? missingOn("category") : 0);
+  const numServices = (showServices ? attn.services || 0 : 0) + (categoryTab === "services" ? missingOn("category") : 0);
+  const numPortfolio = showPortfolio ? attn.portfolio || 0 : 0;
+  const numSubscription = attn.subscription || 0;
+  const numTotal = unreadVisits + numOverview + numMedia + numProfile + numProducts + numServices + numPortfolio + numSubscription;
 
   const fallbackLetter = vendor.name ? vendor.name.charAt(0) : "S";
 
@@ -470,27 +494,28 @@ function VendorDashboardInner() {
             <nav className="vd-nav">
               <button className={`vd-nav-item${activeTab === "overview" ? " active" : ""}`} onClick={() => switchTab("overview")}>
                 <i className="fa-regular fa-square"></i><span>Overview</span>
+                {numOverview > 0 && <span className="vd-nav-badge">{numOverview}</span>}
               </button>
               <button className={`vd-nav-item${activeTab === "profile" ? " active" : ""}`} onClick={() => switchTab("profile")}>
                 <i className="fa-regular fa-user"></i><span>Profile</span>
-                {(attn.profile || 0) > 0 && <span className="vd-nav-badge">{attn.profile}</span>}
+                {numProfile > 0 && <span className="vd-nav-badge">{numProfile}</span>}
               </button>
               {showProducts && (
                 <button className={`vd-nav-item${activeTab === "products" ? " active" : ""}`} onClick={() => switchTab("products")}>
                   <i className="fa-solid fa-box"></i><span>Products</span>
-                  {(attn.products || 0) > 0 && <span className="vd-nav-badge">{attn.products}</span>}
+                  {numProducts > 0 && <span className="vd-nav-badge">{numProducts}</span>}
                 </button>
               )}
               {showServices && (
                 <button className={`vd-nav-item${activeTab === "services" ? " active" : ""}`} onClick={() => switchTab("services")}>
                   <i className="fa-solid fa-briefcase"></i><span>Services</span>
-                  {(attn.services || 0) > 0 && <span className="vd-nav-badge">{attn.services}</span>}
+                  {numServices > 0 && <span className="vd-nav-badge">{numServices}</span>}
                 </button>
               )}
               {showPortfolio && (
                 <button className={`vd-nav-item${activeTab === "portfolio" ? " active" : ""}`} onClick={() => switchTab("portfolio")}>
                   <i className="fa-solid fa-layer-group"></i><span>Portfolio</span>
-                  {(attn.portfolio || 0) > 0 && <span className="vd-nav-badge">{attn.portfolio}</span>}
+                  {numPortfolio > 0 && <span className="vd-nav-badge">{numPortfolio}</span>}
                 </button>
               )}
               <button
@@ -499,10 +524,11 @@ function VendorDashboardInner() {
                 onClick={() => { if (vendor.slug) window.location.href = `/vendor/${vendor.slug}`; }}
               >
                 <i className="fa-regular fa-image"></i><span>Media</span>
+                {numMedia > 0 && <span className="vd-nav-badge">{numMedia}</span>}
               </button>
               <button className={`vd-nav-item${activeTab === "subscription" ? " active" : ""}`} onClick={() => switchTab("subscription")}>
                 <i className="fa-regular fa-credit-card"></i><span>Subscription</span>
-                {(attn.subscription || 0) > 0 && <span className="vd-nav-badge">{attn.subscription}</span>}
+                {numSubscription > 0 && <span className="vd-nav-badge">{numSubscription}</span>}
               </button>
               <button className={`vd-nav-item${activeTab === "verification" ? " active" : ""}`} onClick={() => switchTab("verification")}>
                 <i className="fa-regular fa-circle-check"></i><span>Verification</span>
@@ -561,14 +587,7 @@ function VendorDashboardInner() {
             </div>
 
             <NotificationBell
-              persistentCount={
-                unreadVisits +
-                (showProducts ? attn.products || 0 : 0) +
-                (showServices ? attn.services || 0 : 0) +
-                (showPortfolio ? attn.portfolio || 0 : 0) +
-                (attn.profile || 0) +
-                (attn.subscription || 0)
-              }
+              persistentCount={numTotal}
               onNavigate={(item) => {
                 const tab = VENDOR_TARGET_TAB[item.target || ""];
                 if (tab && tab in TAB_TITLES) { switchTab(tab as TabKey); return true; }
@@ -661,7 +680,17 @@ function VendorDashboardInner() {
 
               <ul className="vd-checklist">
                 {checklistItems.map((item, i) => (
-                  <li key={i} className={item.ok ? "vd-check-ok" : "vd-check-missing"}>
+                  <li
+                    key={i}
+                    className={item.ok ? "vd-check-ok" : "vd-check-missing"}
+                    {...(item.ok ? {} : {
+                      role: "button",
+                      tabIndex: 0,
+                      style: { cursor: "pointer" },
+                      onClick: () => goFix(item.fix),
+                      onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter") goFix(item.fix); },
+                    })}
+                  >
                     <span>{item.ok ? "✔" : "✖"}</span>
                     <span>{item.label}</span>
                   </li>
@@ -731,7 +760,7 @@ function VendorDashboardInner() {
                   </div>
                   <div>
                     <p className="vd-label">REGISTERED EMAIL</p>
-                    <div className="vd-email-row">
+                    <div className="vd-email-row" id="vdVerifyEmailRow">
                       <p>{vendor.email || ""}</p>
                       {emailVerified ? (
                         <span className="vd-email-verified">Verified</span>

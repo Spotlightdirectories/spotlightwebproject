@@ -251,11 +251,13 @@ function bucketRecords(records: { created_at: string }[], period: Period): { lab
   return { labels, values: labels.map((l) => slots[l]) };
 }
 
+// 2026-12-26: friendlier wording, per Cyril. A new vendor should not be
+// told "Needs Improvement" on day one.
 function healthLabelFor(score: number) {
-  if (score >= 80) return "Excellent Visibility";
-  if (score >= 60) return "Good Visibility";
-  if (score >= 40) return "Fair Visibility";
-  return "Needs Improvement";
+  if (score >= 100) return "Fully optimized";
+  if (score >= 70) return "Strong";
+  if (score >= 40) return "Growing";
+  return "Getting started";
 }
 
 /* ===========================
@@ -549,7 +551,11 @@ function getRecommendedCatalogSize(vendor: VendorRow): number {
   return perTypeCap * 2; // products + services
 }
 
-async function computeHealthScore(vendor: VendorRow, activeSponsorships: Sponsorship[]): Promise<HealthData> {
+// 2026-12-26: the score now uses only FREE actions (profile, verification,
+// reviews, catalog), 25 points each, so every vendor can reach 100 without
+// paying. Sponsorship is no longer part of the score; it has its own
+// "Boost your reach" card.
+async function computeHealthScore(vendor: VendorRow): Promise<HealthData> {
   const profileDetails = {
     logo: !!vendor.logo_url,
     cover: !!vendor.cover_url,
@@ -557,15 +563,15 @@ async function computeHealthScore(vendor: VendorRow, activeSponsorships: Sponsor
     hours: !!(vendor.open_time && vendor.close_time && vendor.business_days),
     contact: !!((vendor.whatsapp || vendor.telephone) && vendor.email),
   };
-  const profileScore = Object.values(profileDetails).filter(Boolean).length * 4;
+  const profileScore = Object.values(profileDetails).filter(Boolean).length * 5;
 
   let verificationScore = 0;
-  if (vendor.verification_status === "blue") verificationScore = 20;
-  else if (vendor.verification_status === "gray") verificationScore = 12;
+  if (vendor.verification_status === "blue") verificationScore = 25;
+  else if (vendor.verification_status === "gray") verificationScore = 15;
 
   const rating = Number(vendor.average_rating || 0);
   const reviewCount = Number(vendor.reviews_count || 0);
-  const reviewsScore = Math.round((rating / 5) * 12 + Math.min(reviewCount / 10, 1) * 8);
+  const reviewsScore = Math.round((rating / 5) * 15 + Math.min(reviewCount / 10, 1) * 10);
 
   const { count: productCount } = await supabase
     .from("vendor_products")
@@ -578,19 +584,17 @@ async function computeHealthScore(vendor: VendorRow, activeSponsorships: Sponsor
 
   const totalListings = (productCount || 0) + (serviceCount || 0);
   const catalogRequired = getRecommendedCatalogSize(vendor);
-  const catalogScore = Math.round(Math.min(totalListings / catalogRequired, 1) * 20);
+  const catalogScore = Math.round(Math.min(totalListings / catalogRequired, 1) * 25);
 
-  const sponsorshipScore = activeSponsorships.length > 0 ? 20 : 0;
-  const total = Math.min(100, profileScore + verificationScore + reviewsScore + catalogScore + sponsorshipScore);
+  const total = Math.min(100, profileScore + verificationScore + reviewsScore + catalogScore);
 
   return {
     total,
     items: [
-      { label: "Profile Completeness", score: profileScore, max: 20 },
-      { label: "Verification", score: verificationScore, max: 20 },
-      { label: "Reviews", score: reviewsScore, max: 20 },
-      { label: "Catalog", score: catalogScore, max: 20 },
-      { label: "Sponsorship", score: sponsorshipScore, max: 20 },
+      { label: "Profile Completeness", score: profileScore, max: 25 },
+      { label: "Verification", score: verificationScore, max: 25 },
+      { label: "Reviews", score: reviewsScore, max: 25 },
+      { label: "Catalog", score: catalogScore, max: 25 },
     ],
     profileDetails,
     catalogDetails: { products: productCount || 0, services: serviceCount || 0, total: totalListings, required: catalogRequired },
@@ -598,38 +602,31 @@ async function computeHealthScore(vendor: VendorRow, activeSponsorships: Sponsor
   };
 }
 
-function buildCoachItems(healthData: HealthData, activeSponsorships: Sponsorship[]): CoachItem[] {
+function buildCoachItems(healthData: HealthData): CoachItem[] {
   return [
     {
       title: "Complete Profile",
-      done: healthData.items[0].score >= 20,
-      impact: healthData.items[0].score >= 20 ? null : "recommended",
+      done: healthData.items[0].score >= 25,
+      impact: healthData.items[0].score >= 25 ? null : "recommended",
       actionLabel: "See Details",
     },
     {
       title: "Complete Business Verification",
-      done: healthData.items[1].score >= 20,
-      impact: healthData.items[1].score >= 20 ? null : "high",
+      done: healthData.items[1].score >= 25,
+      impact: healthData.items[1].score >= 25 ? null : "high",
       actionLabel: "See Details",
     },
     {
       title: "Add & Complete Products / Services",
-      done: healthData.items[3].score >= 20,
-      impact: healthData.items[3].score >= 20 ? null : "high",
+      done: healthData.items[3].score >= 25,
+      impact: healthData.items[3].score >= 25 ? null : "high",
       actionLabel: "See Details",
     },
     {
       title: "Get More Reviews",
-      done: healthData.items[2].score >= 20,
-      impact: healthData.items[2].score >= 20 ? null : "recommended",
+      done: healthData.items[2].score >= 25,
+      impact: healthData.items[2].score >= 25 ? null : "recommended",
       actionLabel: "See Details",
-    },
-    {
-      title: "Sponsor Business / Products / Services",
-      done: activeSponsorships.length > 0,
-      impact: activeSponsorships.length > 0 ? null : "high",
-      actionLabel: "See Details",
-      secondaryAction: activeSponsorships.length > 0 ? null : "Sponsor Now",
     },
   ];
 }
@@ -801,18 +798,16 @@ function CoachDetail({
   index,
   healthData,
   vendor,
-  activeSponsorships,
 }: {
   index: number;
   healthData: HealthData;
   vendor: VendorRow;
-  activeSponsorships: Sponsorship[];
 }) {
   if (index === 0) {
     const d = healthData.profileDetails;
     return (
       <>
-        <div className={styles["coach-detail-score"]}>Current Score: {healthData.items[0].score}/20</div>
+        <div className={styles["coach-detail-score"]}>Current Score: {healthData.items[0].score}/25</div>
         <div>{d.logo ? "✓" : "✗"} Logo</div>
         <div>{d.cover ? "✓" : "✗"} Cover Image</div>
         <div>{d.description ? "✓" : "✗"} Business Description</div>
@@ -824,7 +819,7 @@ function CoachDetail({
   if (index === 1) {
     return (
       <>
-        <div className={styles["coach-detail-score"]}>Current Score: {healthData.items[1].score}/20</div>
+        <div className={styles["coach-detail-score"]}>Current Score: {healthData.items[1].score}/25</div>
         <div>
           {vendor.verification_status && vendor.verification_status !== "none" ? "✓" : "✗"} Business Verified
           {vendor.verification_status === "blue"
@@ -840,7 +835,7 @@ function CoachDetail({
     const cd = healthData.catalogDetails;
     return (
       <>
-        <div className={styles["coach-detail-score"]}>Current Score: {healthData.items[3].score}/20</div>
+        <div className={styles["coach-detail-score"]}>Current Score: {healthData.items[3].score}/25</div>
         <div>
           Products: {cd.products} | Services: {cd.services}
         </div>
@@ -853,23 +848,11 @@ function CoachDetail({
       </>
     );
   }
-  if (index === 3) {
-    return (
-      <>
-        <div className={styles["coach-detail-score"]}>Current Score: {healthData.items[2].score}/20</div>
-        <div>Average Rating: {healthData.reviewDetails.rating.toFixed(1)} / 5</div>
-        <div>Total Reviews: {healthData.reviewDetails.count}</div>
-      </>
-    );
-  }
   return (
     <>
-      <div className={styles["coach-detail-score"]}>Current Score: {healthData.items[4].score}/20</div>
-      <div>
-        {activeSponsorships.length > 0
-          ? `Currently sponsoring ${activeSponsorships.length} item${activeSponsorships.length > 1 ? "s" : ""} (business/product/service combined)`
-          : "Not currently sponsoring anything"}
-      </div>
+      <div className={styles["coach-detail-score"]}>Current Score: {healthData.items[2].score}/25</div>
+      <div>Average Rating: {healthData.reviewDetails.rating.toFixed(1)} / 5</div>
+      <div>Total Reviews: {healthData.reviewDetails.count}</div>
     </>
   );
 }
@@ -949,7 +932,7 @@ export default function InsightPage() {
       setActiveSponsorships(active);
       setBusinessSponsorship(active.find((s) => s.sponsorship_type === "business") || null);
 
-      const health = await computeHealthScore(vendorRow as VendorRow, active);
+      const health = await computeHealthScore(vendorRow as VendorRow);
       if (cancelled) return;
       setHealthData(health);
       setLoading(false);
@@ -1026,7 +1009,7 @@ export default function InsightPage() {
     );
   }
 
-  const coachItems = healthData ? buildCoachItems(healthData, activeSponsorships) : [];
+  const coachItems = healthData ? buildCoachItems(healthData) : [];
   const stars = healthData ? Math.max(1, Math.min(5, Math.round(healthData.total / 20))) : 0;
   const fullLength = Math.PI * 90;
   const gaugePct = healthData ? healthData.total / 100 : 0;
@@ -1105,8 +1088,11 @@ export default function InsightPage() {
         </div>
       </header>
 
-      {/* Row 1: Health Score + Marketplace Performance */}
-      <div className={`${styles.grid} ${styles["grid-2-1"]}`}>
+      {/* Order (2026-12-26, agreed with Cyril): results first, then where you stand, then what to do.
+          Health Score + Growth Coach, Marketplace Performance, Lead Generation, Catalog Performance,
+          Search Keywords + Audience, Marketplace Ranking. Sponsorship has no card of its own any more:
+          it shows as "Boost your reach" inside the Health Score card (at 100, or while sponsoring). */}
+      <div className={`${styles.grid} ${styles["grid-1-1"]}`}>
         <section className={styles.card}>
           <div className={styles["card-head"]}>
             <h2>Business Health Score</h2>
@@ -1118,8 +1104,8 @@ export default function InsightPage() {
             <svg className={styles.gauge} viewBox="0 0 200 110">
               <defs>
                 <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#D93025" />
-                  <stop offset="50%" stopColor="#E6B800" />
+                  <stop offset="0%" stopColor="#E6B800" />
+                  <stop offset="60%" stopColor="#C9A800" />
                   <stop offset="100%" stopColor="#1E8E3E" />
                 </linearGradient>
               </defs>
@@ -1143,239 +1129,31 @@ export default function InsightPage() {
           <button type="button" className={styles["health-details-btn"]} onClick={() => setHealthModalOpen(true)}>
             View Score Breakdown →
           </button>
-        </section>
-
-        <section className={styles.card}>
-          <div className={styles["card-head"]}>
-            <h2>Marketplace Performance</h2>
-            {periodSelect}
-          </div>
-          <div className={styles["grid-3"]}>
-            {stats.map((s) => (
-              <div key={s.label} className={styles["perf-stat"]}>
-                <div className={styles["p-lbl"]}>{s.label}</div>
-                <div className={styles["p-val"]}>{fmt(s.value)}</div>
-                <div className={`${styles["p-trend"]} ${s.up ? styles.up : styles.down}`}>
-                  {s.up ? "▲" : "▼"} {s.growth}
-                  {s.growth !== "NEW" ? "%" : ""}
+          {(healthData?.total === 100 || activeSponsorships.length > 0) && (
+            <div className={styles["sponsor-card"]} style={{ marginTop: 16 }}>
+              <div className={styles["sponsor-header"]}>
+                <h2>Boost your reach</h2>
+                <span className={styles["badge-active"]}>{activeSponsorships.length > 0 ? "Active" : "Not active"}</span>
+              </div>
+              <div className={styles["sponsor-summary"]}>
+                <div className={styles["sponsor-status-text"]}>
+                  {activeSponsorships.length > 0
+                    ? sponsorStatusText()
+                    : "Your listing is complete. Next, get seen first: sponsored businesses appear at the top of search in their category."}
                 </div>
               </div>
-            ))}
-          </div>
-          <div className={styles["chart-wrap"]}>
-            <LineChart labels={chart.labels} values={chart.values} />
-          </div>
-        </section>
-      </div>
-
-      {/* Row 2: Lead Generation */}
-      <section className={styles.card}>
-        <div className={styles["card-head"]}>
-          <h2>Lead Generation</h2>
-          {periodSelect}
-        </div>
-        <div className={styles["grid-4"]}>
-          {leads.map((l) => (
-            <div key={l.label} className={styles["lead-card"]}>
-              <div className={`${styles["lead-icon"]} ${l.cls}`}>
-                <i className={l.icon} />
-              </div>
-              <div className={styles["lead-label"]}>{l.label}</div>
-              <div className={styles["lead-value"]}>{fmt(l.value)}</div>
-              <div className={`${styles["lead-trend"]} ${l.up ? styles.up : styles.down}`}>
-                {l.up ? "▲" : "▼"} {l.growth}
-                {l.growth !== "NEW" ? "%" : ""}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Row 3: Sponsorship + Catalog */}
-      <div className={`${styles.grid} ${styles["grid-1-1"]}`}>
-        <section className={styles["sponsor-card"]}>
-          <div className={styles["sponsor-header"]}>
-            <h2>Sponsorship</h2>
-            <span className={styles["badge-active"]}>{activeSponsorships.length > 0 ? "Active" : "Not Sponsored"}</span>
-          </div>
-          <div className={styles["sponsor-summary"]}>
-            <div className={styles["sponsor-status-text"]}>{sponsorStatusText()}</div>
-          </div>
-
-          {activeSponsorships.length > 0 && (
-            <div className={`${styles["sponsor-countdown-box"]} ${nearestDaysLeft <= 7 ? styles.urgent : ""}`}>
-              <p className={styles["sponsor-countdown-label"]}>
-                {othersCount > 0 ? "NEAREST SPONSORSHIP EXPIRES SOON" : "SPONSORSHIP EXPIRES IN"}
-              </p>
-              <p className={styles["sponsor-countdown-days"]}>{nearestDaysLeft === 1 ? "1 Day Left" : `${nearestDaysLeft} Days Left`}</p>
-            </div>
-          )}
-
-          <button type="button" className={styles["manage-sub-btn"]} onClick={() => router.push("/getsponsored")}>
-            {activeSponsorships.length > 0 ? "Manage Sponsorship" : "Sponsor Now"}
-          </button>
-        </section>
-
-        <section className={styles.card}>
-          <div className={styles["card-head"]}>
-            <h2>Catalog Performance</h2>
-          </div>
-          <div className={styles["catalog-lists"]}>
-            <div>
-              <div className={styles["list-head"]}>Top Products</div>
-              <RankList items={catalog.products.slice(0, 5)} />
-              {catalog.products.length > 5 && (
-                <a className={styles["view-all-link"]} href="/vendordashboard">
-                  View All Products →
-                </a>
+              {activeSponsorships.length > 0 && (
+                <div className={`${styles["sponsor-countdown-box"]} ${nearestDaysLeft <= 7 ? styles.urgent : ""}`}>
+                  <p className={styles["sponsor-countdown-label"]}>
+                    {othersCount > 0 ? "NEAREST SPONSORSHIP EXPIRES SOON" : "SPONSORSHIP EXPIRES IN"}
+                  </p>
+                  <p className={styles["sponsor-countdown-days"]}>{nearestDaysLeft === 1 ? "1 Day Left" : `${nearestDaysLeft} Days Left`}</p>
+                </div>
               )}
+              <button type="button" className={styles["manage-sub-btn"]} onClick={() => router.push("/getsponsored")}>
+                {activeSponsorships.length > 0 ? "Manage Sponsorship" : "See sponsorship options"}
+              </button>
             </div>
-            <div>
-              <div className={styles["list-head"]}>Top Services</div>
-              <RankList items={catalog.services.slice(0, 5)} />
-              {catalog.services.length > 5 && (
-                <a className={styles["view-all-link"]} href="/vendordashboard">
-                  View All Services →
-                </a>
-              )}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {/* Row 4: Marketplace Ranking + Audience */}
-      <div className={`${styles.grid} ${styles["grid-1-1"]}`}>
-        <section className={styles.card}>
-          <div className={styles["card-head"]}>
-            <h2>Marketplace Ranking</h2>
-            <span className={styles["info-dot"]} title="Your position among similar businesses in your category">
-              ⓘ
-            </span>
-          </div>
-
-          <div className={styles["rank-cols"]}>
-            <div className={styles["rank-col"]}>
-              <div className={styles["rank-tag"]}>Current Ranking</div>
-              <div className={styles["rank-number"]}>
-                {typeof ranking?.current === "number" ? `#${ranking.current}` : (ranking?.current ?? "—")}
-              </div>
-              <div className={styles["rank-sub"]}>{ranking?.category ?? ""}</div>
-            </div>
-            <div className={styles["rank-col"]}>
-              <div className={styles["rank-tag"]}>With Sponsorship</div>
-              <div className={`${styles["rank-number"]} ${styles["rank-number-green"]}`}>
-                {ranking?.sponsored ? (ranking.sponsored <= 5 ? `Top ${ranking.sponsored}` : `#${ranking.sponsored}`) : "—"}
-              </div>
-              <div className={styles["rank-sub"]}>within this niche</div>
-            </div>
-          </div>
-
-          <div className={styles["rank-scale"]}>
-            <div className={styles["rank-line"]}>
-              <div className={styles["rank-current-dot"]} style={{ left: `${rankPct}%` }} />
-            </div>
-            <div className={styles["rank-left-label"]}>#{maxRank}</div>
-            <div className={styles["rank-current-label"]}>
-              {typeof ranking?.current === "number" ? `#${ranking.current}` : (ranking?.current ?? "—")}
-            </div>
-            <div className={styles["rank-right-label"]}>{ranking?.sponsored ? `🏆 Top ${ranking.sponsored}` : "—"}</div>
-          </div>
-
-          <p className={styles["rank-note"]}>
-            {typeof ranking?.current === "number" && ranking.current <= 10
-              ? "You're doing great! Sponsor your business to reach Top 5."
-              : "Sponsor your business to move up in search results and reach more customers."}
-          </p>
-
-          <div className={styles["rank-actions"]}>
-            <button type="button" className={styles["how-it-works-btn"]} onClick={() => setRankingFactorsModalOpen(true)}>
-              Ranking Factors
-            </button>
-            <button
-              type="button"
-              className={`${styles["how-it-works-btn"]} ${styles["secondary-btn"]}`}
-              onClick={() => {
-                setModalSelection(rankingSelection);
-                setRankingCategoryModalOpen(true);
-              }}
-            >
-              Change Category
-            </button>
-          </div>
-        </section>
-
-        <section className={styles.card}>
-          <div className={styles["card-head"]}>
-            <h2>Audience</h2>
-            <span className={styles["view-all-link"]}>Location Distribution</span>
-          </div>
-          <div className={styles["audience-summary"]}>
-            <div className={styles["audience-total"]}>{fmt(audience.total)}</div>
-            <div className={styles["audience-caption"]}>Unique visitors this period</div>
-          </div>
-          <div>
-            {audience.rows.length === 0 ? (
-              <div className={styles["audience-row"]}>
-                <span style={{ color: "var(--ink-soft)" }}>No audience data yet</span>
-              </div>
-            ) : (
-              audience.rows.map((a, i) => (
-                <div key={a.city + i} className={styles["audience-row"]}>
-                  <span className={`${styles["audience-dot"]} ${styles[a.cls]}`} />
-                  <span className={styles["audience-city"]}>{a.city}</span>
-                  <span className={styles["audience-count"]}>{fmt(a.count)}</span>
-                  <span className={styles["audience-pct"]}>{a.pct}%</span>
-                </div>
-              ))
-            )}
-          </div>
-        </section>
-      </div>
-
-      {/* Row 5: Search Keywords + Growth Coach */}
-      <div className={`${styles.grid} ${styles["grid-1-1"]}`}>
-        <section className={styles.card}>
-          <div className={styles["card-head"]}>
-            <h2>Search Keywords</h2>
-          </div>
-          <p className={styles["section-cap"]}>Keywords people used to find your business</p>
-          <div>
-            {(() => {
-              const shown = showAllKeywords ? keywords : keywords.slice(0, 5);
-              if (!shown.length) {
-                return (
-                  <div className={styles["kw-row"]}>
-                    <span style={{ color: "var(--ink-soft)" }}>No keyword data yet</span>
-                  </div>
-                );
-              }
-              return shown.map((k, i) => (
-                <div key={k.term + i} className={styles["kw-row"]}>
-                  <div className={styles["kw-top"]}>
-                    <span>{k.term}</span>
-                    <span className={styles["kw-metrics"]}>
-                      <span>{fmt(k.searches)}</span>
-                      <span>{k.pct}%</span>
-                    </span>
-                  </div>
-                  <div className={styles["kw-bar-track"]}>
-                    <div className={styles["kw-bar-fill"]} style={{ width: `${k.pct}%` }} />
-                  </div>
-                </div>
-              ));
-            })()}
-          </div>
-          {keywords.length > 5 && (
-            <a
-              className={styles["view-all-link"]}
-              href="#"
-              onClick={(e) => {
-                e.preventDefault();
-                setShowAllKeywords((v) => !v);
-              }}
-            >
-              {showAllKeywords ? "View Less Keywords ↑" : "View All Keywords →"}
-            </a>
           )}
         </section>
 
@@ -1431,7 +1209,7 @@ export default function InsightPage() {
                 </div>
                 {expandedCoachIndex === index && healthData && (
                   <div className={styles["coach-details"]}>
-                    <CoachDetail index={index} healthData={healthData} vendor={vendor} activeSponsorships={activeSponsorships} />
+                    <CoachDetail index={index} healthData={healthData} vendor={vendor} />
                   </div>
                 )}
               </div>
@@ -1470,6 +1248,209 @@ export default function InsightPage() {
         </section>
       </div>
 
+      <section className={styles.card}>
+        <div className={styles["card-head"]}>
+          <h2>Marketplace Performance</h2>
+          {periodSelect}
+        </div>
+        <div className={styles["grid-3"]}>
+          {stats.map((s) => (
+            <div key={s.label} className={styles["perf-stat"]}>
+              <div className={styles["p-lbl"]}>{s.label}</div>
+              <div className={styles["p-val"]}>{fmt(s.value)}</div>
+              <div className={`${styles["p-trend"]} ${s.up ? styles.up : styles.down}`}>
+                {s.up ? "▲" : "▼"} {s.growth}
+                {s.growth !== "NEW" ? "%" : ""}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className={styles["chart-wrap"]}>
+          <LineChart labels={chart.labels} values={chart.values} />
+        </div>
+      </section>
+
+      <section className={styles.card}>
+        <div className={styles["card-head"]}>
+          <h2>Lead Generation</h2>
+          {periodSelect}
+        </div>
+        <div className={styles["grid-4"]}>
+          {leads.map((l) => (
+            <div key={l.label} className={styles["lead-card"]}>
+              <div className={`${styles["lead-icon"]} ${l.cls}`}>
+                <i className={l.icon} />
+              </div>
+              <div className={styles["lead-label"]}>{l.label}</div>
+              <div className={styles["lead-value"]}>{fmt(l.value)}</div>
+              <div className={`${styles["lead-trend"]} ${l.up ? styles.up : styles.down}`}>
+                {l.up ? "▲" : "▼"} {l.growth}
+                {l.growth !== "NEW" ? "%" : ""}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+
+      <section className={styles.card}>
+        <div className={styles["card-head"]}>
+          <h2>Catalog Performance</h2>
+        </div>
+        <div className={styles["catalog-lists"]}>
+          <div>
+            <div className={styles["list-head"]}>Top Products</div>
+            <RankList items={catalog.products.slice(0, 5)} />
+            {catalog.products.length > 5 && (
+              <a className={styles["view-all-link"]} href="/vendordashboard">
+                View All Products →
+              </a>
+            )}
+          </div>
+          <div>
+            <div className={styles["list-head"]}>Top Services</div>
+            <RankList items={catalog.services.slice(0, 5)} />
+            {catalog.services.length > 5 && (
+              <a className={styles["view-all-link"]} href="/vendordashboard">
+                View All Services →
+              </a>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className={`${styles.grid} ${styles["grid-1-1"]}`}>
+        <section className={styles.card}>
+          <div className={styles["card-head"]}>
+            <h2>Search Keywords</h2>
+          </div>
+          <p className={styles["section-cap"]}>Keywords people used to find your business</p>
+          <div>
+            {(() => {
+              const shown = showAllKeywords ? keywords : keywords.slice(0, 5);
+              if (!shown.length) {
+                return (
+                  <div className={styles["kw-row"]}>
+                    <span style={{ color: "var(--ink-soft)" }}>No keyword data yet</span>
+                  </div>
+                );
+              }
+              return shown.map((k, i) => (
+                <div key={k.term + i} className={styles["kw-row"]}>
+                  <div className={styles["kw-top"]}>
+                    <span>{k.term}</span>
+                    <span className={styles["kw-metrics"]}>
+                      <span>{fmt(k.searches)}</span>
+                      <span>{k.pct}%</span>
+                    </span>
+                  </div>
+                  <div className={styles["kw-bar-track"]}>
+                    <div className={styles["kw-bar-fill"]} style={{ width: `${k.pct}%` }} />
+                  </div>
+                </div>
+              ));
+            })()}
+          </div>
+          {keywords.length > 5 && (
+            <a
+              className={styles["view-all-link"]}
+              href="#"
+              onClick={(e) => {
+                e.preventDefault();
+                setShowAllKeywords((v) => !v);
+              }}
+            >
+              {showAllKeywords ? "View Less Keywords ↑" : "View All Keywords →"}
+            </a>
+          )}
+        </section>
+        <section className={styles.card}>
+          <div className={styles["card-head"]}>
+            <h2>Audience</h2>
+            <span className={styles["view-all-link"]}>Location Distribution</span>
+          </div>
+          <div className={styles["audience-summary"]}>
+            <div className={styles["audience-total"]}>{fmt(audience.total)}</div>
+            <div className={styles["audience-caption"]}>Unique visitors this period</div>
+          </div>
+          <div>
+            {audience.rows.length === 0 ? (
+              <div className={styles["audience-row"]}>
+                <span style={{ color: "var(--ink-soft)" }}>No audience data yet</span>
+              </div>
+            ) : (
+              audience.rows.map((a, i) => (
+                <div key={a.city + i} className={styles["audience-row"]}>
+                  <span className={`${styles["audience-dot"]} ${styles[a.cls]}`} />
+                  <span className={styles["audience-city"]}>{a.city}</span>
+                  <span className={styles["audience-count"]}>{fmt(a.count)}</span>
+                  <span className={styles["audience-pct"]}>{a.pct}%</span>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      </div>
+
+      <section className={styles.card}>
+        <div className={styles["card-head"]}>
+          <h2>Marketplace Ranking</h2>
+          <span className={styles["info-dot"]} title="Your position among similar businesses in your category">
+            ⓘ
+          </span>
+        </div>
+
+        <div className={styles["rank-cols"]}>
+          <div className={styles["rank-col"]}>
+            <div className={styles["rank-tag"]}>Current Ranking</div>
+            <div className={styles["rank-number"]}>
+              {typeof ranking?.current === "number" ? `#${ranking.current}` : (ranking?.current ?? "—")}
+            </div>
+            <div className={styles["rank-sub"]}>{ranking?.category ?? ""}</div>
+          </div>
+          <div className={styles["rank-col"]}>
+            <div className={styles["rank-tag"]}>With Sponsorship</div>
+            <div className={`${styles["rank-number"]} ${styles["rank-number-green"]}`}>
+              {ranking?.sponsored ? (ranking.sponsored <= 5 ? `Top ${ranking.sponsored}` : `#${ranking.sponsored}`) : "—"}
+            </div>
+            <div className={styles["rank-sub"]}>within this niche</div>
+          </div>
+        </div>
+
+        <div className={styles["rank-scale"]}>
+          <div className={styles["rank-line"]}>
+            <div className={styles["rank-current-dot"]} style={{ left: `${rankPct}%` }} />
+          </div>
+          <div className={styles["rank-left-label"]}>#{maxRank}</div>
+          <div className={styles["rank-current-label"]}>
+            {typeof ranking?.current === "number" ? `#${ranking.current}` : (ranking?.current ?? "—")}
+          </div>
+          <div className={styles["rank-right-label"]}>{ranking?.sponsored ? `🏆 Top ${ranking.sponsored}` : "—"}</div>
+        </div>
+
+        <p className={styles["rank-note"]}>
+          {typeof ranking?.current === "number" && ranking.current <= 10
+            ? "You're doing great! Sponsor your business to reach Top 5."
+            : "Sponsor your business to move up in search results and reach more customers."}
+        </p>
+
+        <div className={styles["rank-actions"]}>
+          <button type="button" className={styles["how-it-works-btn"]} onClick={() => setRankingFactorsModalOpen(true)}>
+            Ranking Factors
+          </button>
+          <button
+            type="button"
+            className={`${styles["how-it-works-btn"]} ${styles["secondary-btn"]}`}
+            onClick={() => {
+              setModalSelection(rankingSelection);
+              setRankingCategoryModalOpen(true);
+            }}
+          >
+            Change Category
+          </button>
+        </div>
+      </section>
+
       {/* Modals */}
       {healthModalOpen && healthData && (
         <div
@@ -1494,7 +1475,7 @@ export default function InsightPage() {
                 </strong>
               </div>
             ))}
-            <p className={styles["health-modal-note"]}>Sponsor your business to improve your visibility score.</p>
+            <p className={styles["health-modal-note"]}>Every part of this score can be improved for free.</p>
           </div>
         </div>
       )}
