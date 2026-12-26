@@ -31,6 +31,7 @@ import PaymentsTab from "./PaymentsTab";
 import SponsorshipsTab from "./SponsorshipsTab";
 import VerificationsTab from "./VerificationsTab";
 import ListingsModerationTab from "./ListingsModerationTab";
+import MediaReviewTab from "./MediaReviewTab";
 import PartnerApprovalsTab from "./PartnerApprovalsTab";
 import PartnerHistoryTab from "./PartnerHistoryTab";
 import CommissionsTab from "./CommissionsTab";
@@ -51,6 +52,7 @@ type TabKey =
   | "sponsorships"
   | "verifications"
   | "listingsModeration"
+  | "mediaReview"
   | "partnerApprovals"
   | "partnerHistory"
   | "commissions"
@@ -81,6 +83,7 @@ const TABS: TabDef[] = [
   { key: "sponsorships", label: "Pending Sponsorships", icon: "fa-solid fa-bullhorn", roles: ["super_admin", "admin", "finance_admin"], Component: SponsorshipsTab },
   { key: "verifications", label: "Pending Verifications", icon: "fa-solid fa-certificate", roles: ["super_admin", "admin", "verification_admin"], Component: VerificationsTab },
   { key: "listingsModeration", label: "Pending Listings", icon: "fa-solid fa-flag", roles: ["super_admin", "admin"], Component: ListingsModerationTab },
+  { key: "mediaReview", label: "Media Review", icon: "fa-solid fa-photo-film", roles: ["super_admin", "admin"], Component: MediaReviewTab },
   { key: "partnerApprovals", label: "Pending Partner Approvals", icon: "fa-solid fa-handshake", roles: ["super_admin", "admin"], Component: PartnerApprovalsTab },
   { key: "partnerHistory", label: "Partner History", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin"], Component: PartnerHistoryTab },
   { key: "commissions", label: "Commissions", icon: "fa-solid fa-sack-dollar", roles: ["super_admin", "admin", "finance_admin"], Component: CommissionsTab },
@@ -107,6 +110,8 @@ export default function AdminDashboardPage() {
   const [checked, setChecked] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  // Red-badge counts (2026-12-26): items waiting for an admin decision.
+  const [counts, setCounts] = useState<Record<string, number>>({});
 
   // ---------------------------------------------------------------
   // AUTH GUARD — same as production: no valid admin_session in
@@ -134,6 +139,30 @@ export default function AdminDashboardPage() {
     }
   }, [visibleTabs, activeTab]);
 
+  // Counts of items waiting for an admin, per tab. One database function
+  // (admin_attention_counts) answers for the signed-in role, so each admin
+  // only sees numbers for tabs they can open. Refreshes every minute and
+  // whenever the admin switches tab (so a badge drops after a decision).
+  useEffect(() => {
+    if (!session) return;
+    let stop = false;
+    async function loadCounts() {
+      const { data, error } = await adminSupabase.rpc("admin_attention_counts");
+      if (stop || error || !data) return;
+      const next: Record<string, number> = {};
+      Object.entries(data as Record<string, unknown>).forEach(([k, v]) => {
+        next[k] = Number(v) || 0;
+      });
+      setCounts(next);
+    }
+    loadCounts();
+    const t = window.setInterval(loadCounts, 60000);
+    return () => {
+      stop = true;
+      window.clearInterval(t);
+    };
+  }, [session, activeTab]);
+
   async function handleLogout() {
     await adminSupabase.auth.signOut();
     clearAdminSession();
@@ -146,6 +175,23 @@ export default function AdminDashboardPage() {
 
   const ActiveComponent = visibleTabs.find((t) => t.key === activeTab)?.Component;
 
+  // Only tabs this role can open are counted, so the bell total always
+  // equals the sum of the red numbers in the side menu.
+  const badgeFor = (key: TabKey): number => counts[key] || 0;
+  const totalWaiting = visibleTabs.reduce((sum, t) => sum + badgeFor(t.key), 0);
+  const firstWaitingTab = visibleTabs.find((t) => badgeFor(t.key) > 0);
+  const redBadge: React.CSSProperties = {
+    background: "#dc2626",
+    color: "#fff",
+    borderRadius: 999,
+    fontSize: 11,
+    fontWeight: 700,
+    lineHeight: 1,
+    padding: "3px 7px",
+    minWidth: 18,
+    textAlign: "center",
+  };
+
   return (
     <div className="adm-shell" style={{ flexDirection: "column" }}>
       {/* HEADER */}
@@ -155,6 +201,30 @@ export default function AdminDashboardPage() {
           <span className="adm-title">Admin Dashboard</span>
         </div>
         <div className="adm-header-right">
+          {(
+            <button
+              type="button"
+              aria-label={`${totalWaiting} item(s) waiting for review`}
+              title={totalWaiting > 0 ? `${totalWaiting} item(s) waiting for your review` : "Nothing waiting for review"}
+              onClick={() => {
+                if (firstWaitingTab) setActiveTab(firstWaitingTab.key);
+              }}
+              style={{
+                position: "relative",
+                background: "transparent",
+                border: "none",
+                color: "inherit",
+                cursor: "pointer",
+                fontSize: 18,
+                padding: "4px 8px",
+              }}
+            >
+              <i className="fa-solid fa-bell"></i>
+              {totalWaiting > 0 && (
+                <span style={{ ...redBadge, position: "absolute", top: -4, right: -2 }}>{totalWaiting}</span>
+              )}
+            </button>
+          )}
           <span className={`adm-role-badge role-${session.role}`}>{ROLE_LABELS[session.role]}</span>
           <span className="adm-name-label">{session.email}</span>
           <button className="adm-logout-btn" onClick={handleLogout}>Logout</button>
@@ -188,6 +258,7 @@ export default function AdminDashboardPage() {
             >
               <i className={tab.icon}></i>
               {tab.label}
+              {badgeFor(tab.key) > 0 && <span style={{ ...redBadge, marginLeft: 8 }}>{badgeFor(tab.key)}</span>}
             </button>
           ))}
         </aside>

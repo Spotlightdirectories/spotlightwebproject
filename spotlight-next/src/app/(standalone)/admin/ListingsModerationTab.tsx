@@ -40,11 +40,13 @@ export default function ListingsModerationTab(_props: { currentRole: AdminRole }
       adminSupabase
         .from("vendor_services")
         .select("id, service_name, short_description, vendor_id, moderation_flag_reason, created_at, vendors(name)")
-        .eq("moderation_status", "pending_review"),
+        .eq("moderation_status", "pending_review")
+        .or("moderation_flag_reason.is.null,moderation_flag_reason.not.ilike.%Photo under review%"),
       adminSupabase
         .from("vendor_products")
         .select("id, product_name, short_description, vendor_id, moderation_flag_reason, created_at, vendors(name)")
-        .eq("moderation_status", "pending_review"),
+        .eq("moderation_status", "pending_review")
+        .or("moderation_flag_reason.is.null,moderation_flag_reason.not.ilike.%Photo under review%"),
     ]);
 
     if (sErr || pErr) {
@@ -160,7 +162,9 @@ export default function ListingsModerationTab(_props: { currentRole: AdminRole }
       <p style={{ color: "#64748b", fontSize: 13, marginTop: -8, marginBottom: 16 }}>
         Services/products auto-flagged because they fall under a regulated category (financial services,
         pharmaceuticals, security, fuel, alcohol, betting, etc). Approve if the vendor is legitimately entitled
-        to offer it; reject if not.
+        to offer it; reject if not. This tab is for <strong>wording</strong> only. Items held because of a photo or
+        video are in the <strong>Media Review</strong> tab (an item held for both reasons appears here once its photo
+        is approved).
       </p>
       <div className="adm-table-wrap">
         <table className="adm-table">

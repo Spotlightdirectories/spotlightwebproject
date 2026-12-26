@@ -931,6 +931,8 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
         await supabase.from("vendor_media").delete().eq("id", videoRecord.id);
       }
       await loadVideo(vendor.id, vendor.plan_tier);
+      // 2026-12-26: every new video is checked by our team before the public sees it.
+      alert("Thank you. Your video is being checked by our team and will appear on your page within 24 hours.");
     } catch (e: any) {
       alert(e?.message || "Could not process the video. Please try again.");
     } finally {
@@ -1633,6 +1635,13 @@ export default function VendorProfileClient({ initial }: { initial?: VendorIniti
                   </div>
                 )}
               </div>
+              {isOwner && videoRecord && (videoRecord as any).moderation_status && (videoRecord as any).moderation_status !== "approved" && (
+                <p className={styles.mediaNoteText} style={{ marginTop: 10, textAlign: "center", fontWeight: 600 }}>
+                  {(videoRecord as any).moderation_status === "rejected"
+                    ? "This video was not approved, so it is not shown to the public. Please upload a different video."
+                    : "Your video is being checked by our team. It will appear to the public within 24 hours."}
+                </p>
+              )}
               {isOwner && videoRecord && (
                 <div style={{ marginTop: 10, textAlign: "center" }}>
                   <button type="button" className={styles.deleteVideoBtn} onClick={handleDeleteVideo}>

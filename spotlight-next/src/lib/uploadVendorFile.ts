@@ -32,7 +32,7 @@ export type UploadCategory =
 export async function uploadVendorFile(
   file: File,
   category: UploadCategory
-): Promise<{ path: string; publicUrl: string | null }> {
+): Promise<{ path: string; publicUrl: string | null; held?: boolean }> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -84,5 +84,14 @@ export async function uploadVendorFile(
     throw new Error(result.error || "Upload failed. Please try again.");
   }
 
-  return { path: result.path, publicUrl: result.publicUrl ?? null };
+  // 2026-12-26: a photo that may be sexually explicit is saved but held for
+  // admin approval (it stays hidden from the public). Tell the vendor.
+  if (result.held && typeof window !== "undefined") {
+    window.alert(
+      result.message ||
+        "Thank you. This photo is being checked by our team and will appear within 24 hours."
+    );
+  }
+
+  return { path: result.path, publicUrl: result.publicUrl ?? null, held: !!result.held };
 }
