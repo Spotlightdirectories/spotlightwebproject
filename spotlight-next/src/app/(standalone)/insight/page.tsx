@@ -1418,7 +1418,12 @@ export default function InsightPage() {
               {typeof ranking?.current === "number" ? `#${ranking.current}` : (ranking?.current ?? "—")}
             </div>
             <div className={styles["rank-sub"]}>
-                {nicheSize > 0 ? `of ${nicheSize} business${nicheSize === 1 ? "" : "es"} · ` : ""}
+                {nicheSize > 0 && (
+                  <>
+                    <strong style={{ color: "#E6B800", fontWeight: 700 }}>of {nicheSize} business{nicheSize === 1 ? "" : "es"}</strong>
+                    {" · "}
+                  </>
+                )}
                 {ranking?.category ?? ""}
             </div>
             </div>
@@ -1439,7 +1444,7 @@ export default function InsightPage() {
           <div className={styles["rank-current-label"]}>
             {typeof ranking?.current === "number" ? `#${ranking.current}` : (ranking?.current ?? "—")}
           </div>
-          <div className={styles["rank-right-label"]}>{ranking?.sponsored ? `🏆 Top ${ranking.sponsored}` : "—"}</div>
+          <div className={styles["rank-right-label"]}>{ranking?.sponsored ? `🏆 Top ${ranking.sponsored}` : "0"}</div>
         </div>
 
         <p className={styles["rank-note"]}>{rankNote}</p>
