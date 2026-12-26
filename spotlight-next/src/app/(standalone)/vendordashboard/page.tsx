@@ -141,6 +141,11 @@ function VendorDashboardInner() {
   // yet (vendor_viewed_at IS NULL). Cleared by VisitRequestsTab the
   // moment the tab becomes active, via the onViewed callback below.
   const [unreadVisits, setUnreadVisits] = useState(0);
+  // Red numbers for tabs that still need the vendor (2026-12-26): rejected
+  // listings/uploads, unfinished setup, plan ending soon. Worked out in the
+  // database (vendor_attention_counts). Visit & Quote Requests keeps its own
+  // existing number (unreadVisits above).
+  const [attn, setAttn] = useState<Record<string, number>>({});
 
   // Dashboard walkthrough banner — dismissible, persisted via localStorage
   const [videoBannerDismissed, setVideoBannerDismissed] = useState(true);
@@ -253,6 +258,23 @@ function VendorDashboardInner() {
     })();
     return () => { cancelled = true; };
   }, [vendor?.id]);
+
+  // Refresh the red numbers when the dashboard opens, whenever the vendor
+  // switches tab (so a number drops after they fix something), and every minute.
+  useEffect(() => {
+    if (!vendor?.id) return;
+    let cancelled = false;
+    async function loadAttn() {
+      const { data, error } = await supabase.rpc("vendor_attention_counts");
+      if (cancelled || error || !data) return;
+      const next: Record<string, number> = {};
+      Object.entries(data as Record<string, unknown>).forEach(([k, v]) => { next[k] = Number(v) || 0; });
+      setAttn(next);
+    }
+    loadAttn();
+    const t = window.setInterval(loadAttn, 60000);
+    return () => { cancelled = true; window.clearInterval(t); };
+  }, [vendor?.id, activeTab]);
 
   // ---------------------------------------------------------------
   // TRIAL COUNTDOWN (free plan only, 90 days from trial_started_at)
@@ -451,20 +473,24 @@ function VendorDashboardInner() {
               </button>
               <button className={`vd-nav-item${activeTab === "profile" ? " active" : ""}`} onClick={() => switchTab("profile")}>
                 <i className="fa-regular fa-user"></i><span>Profile</span>
+                {(attn.profile || 0) > 0 && <span className="vd-nav-badge">{attn.profile}</span>}
               </button>
               {showProducts && (
                 <button className={`vd-nav-item${activeTab === "products" ? " active" : ""}`} onClick={() => switchTab("products")}>
                   <i className="fa-solid fa-box"></i><span>Products</span>
+                  {(attn.products || 0) > 0 && <span className="vd-nav-badge">{attn.products}</span>}
                 </button>
               )}
               {showServices && (
                 <button className={`vd-nav-item${activeTab === "services" ? " active" : ""}`} onClick={() => switchTab("services")}>
                   <i className="fa-solid fa-briefcase"></i><span>Services</span>
+                  {(attn.services || 0) > 0 && <span className="vd-nav-badge">{attn.services}</span>}
                 </button>
               )}
               {showPortfolio && (
                 <button className={`vd-nav-item${activeTab === "portfolio" ? " active" : ""}`} onClick={() => switchTab("portfolio")}>
                   <i className="fa-solid fa-layer-group"></i><span>Portfolio</span>
+                  {(attn.portfolio || 0) > 0 && <span className="vd-nav-badge">{attn.portfolio}</span>}
                 </button>
               )}
               <button
@@ -476,6 +502,7 @@ function VendorDashboardInner() {
               </button>
               <button className={`vd-nav-item${activeTab === "subscription" ? " active" : ""}`} onClick={() => switchTab("subscription")}>
                 <i className="fa-regular fa-credit-card"></i><span>Subscription</span>
+                {(attn.subscription || 0) > 0 && <span className="vd-nav-badge">{attn.subscription}</span>}
               </button>
               <button className={`vd-nav-item${activeTab === "verification" ? " active" : ""}`} onClick={() => switchTab("verification")}>
                 <i className="fa-regular fa-circle-check"></i><span>Verification</span>
@@ -534,6 +561,14 @@ function VendorDashboardInner() {
             </div>
 
             <NotificationBell
+              persistentCount={
+                unreadVisits +
+                (showProducts ? attn.products || 0 : 0) +
+                (showServices ? attn.services || 0 : 0) +
+                (showPortfolio ? attn.portfolio || 0 : 0) +
+                (attn.profile || 0) +
+                (attn.subscription || 0)
+              }
               onNavigate={(item) => {
                 const tab = VENDOR_TARGET_TAB[item.target || ""];
                 if (tab && tab in TAB_TITLES) { switchTab(tab as TabKey); return true; }

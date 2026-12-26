@@ -78,9 +78,15 @@ function timeAgo(iso: string): string {
 export default function NotificationBell({
   client = sharedClient,
   onNavigate,
+  persistentCount,
 }: {
   client?: SupabaseClient;
   onNavigate?: (item: NotificationItem) => boolean;
+  // 2026-12-26: when given (vendor dashboard only), the red number is this
+  // total of things still needing attention. It does NOT clear when the bell
+  // is opened; it drops only as each item is dealt with. Customers and
+  // partners do not pass it, so their bell works exactly as before.
+  persistentCount?: number;
 }) {
   const router = useRouter();
   const [signedIn, setSignedIn] = useState(false);
@@ -130,7 +136,7 @@ export default function NotificationBell({
     setOpen(true);
     // Refresh, then mark as seen so the count clears.
     await load();
-    setBadge(0);
+    if (persistentCount === undefined) setBadge(0);
     client.rpc("mark_notifications_seen").then(() => {});
   }
 
@@ -144,18 +150,19 @@ export default function NotificationBell({
   if (!signedIn) return null;
 
   const items = data?.items || [];
+  const shownBadge = persistentCount !== undefined ? persistentCount : badge;
 
   return (
     <div className={styles.wrap} ref={wrapRef}>
       <button
         type="button"
         className={styles.bellBtn}
-        aria-label={badge > 0 ? `Notifications, ${badge} new` : "Notifications"}
+        aria-label={shownBadge > 0 ? `Notifications, ${shownBadge} new` : "Notifications"}
         aria-expanded={open}
         onClick={toggle}
       >
         <i className="fa-regular fa-bell"></i>
-        {badge > 0 && <span className={styles.badge}>{badge > 9 ? "9+" : badge}</span>}
+        {shownBadge > 0 && <span className={styles.badge}>{shownBadge > 9 ? "9+" : shownBadge}</span>}
       </button>
 
       {open && (
