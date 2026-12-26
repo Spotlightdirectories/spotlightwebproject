@@ -1058,7 +1058,18 @@ export default function InsightPage() {
   const rankFactorVerification =
     vendor.verification_status === "blue" ? "Fully Verified" : vendor.verification_status === "gray" ? "Partially Verified" : "Not Verified";
 
-  const maxRank = ranking ? Math.max(ranking.totalPeers, 50) : 50;
+  // 2026-12-26: the bar is scaled to the REAL number of businesses in the niche
+  // (it used to be at least 50, which showed "#50" even for a niche of 3).
+  const currentRankNum = ranking && typeof ranking.current === "number" ? ranking.current : 1;
+  const maxRank = ranking && ranking.totalPeers > 0 ? Math.max(ranking.totalPeers, currentRankNum, 2) : 50;
+  const nicheSize = ranking?.totalPeers ?? 0;
+  const smallNiche = nicheSize > 0 && nicheSize < 10;
+  const rankNote =
+    activeSponsorships.length > 0
+      ? "Your sponsorship keeps you in the sponsored spots shown first in search."
+      : typeof ranking?.current === "number" && ranking.current <= 3
+        ? "You're ranking among the best in your niche. Sponsoring also places you in the sponsored spots shown first in search."
+        : "Sponsor your business to appear first in search results and reach more customers.";
   const rankPct = ranking && typeof ranking.current === "number" ? Math.max(2, Math.min(98, (ranking.current / maxRank) * 100)) : 50;
 
   const periodSelect = (
@@ -1406,14 +1417,17 @@ export default function InsightPage() {
             <div className={styles["rank-number"]}>
               {typeof ranking?.current === "number" ? `#${ranking.current}` : (ranking?.current ?? "—")}
             </div>
-            <div className={styles["rank-sub"]}>{ranking?.category ?? ""}</div>
-          </div>
-          <div className={styles["rank-col"]}>
-            <div className={styles["rank-tag"]}>With Sponsorship</div>
-            <div className={`${styles["rank-number"]} ${styles["rank-number-green"]}`}>
-              {ranking?.sponsored ? (ranking.sponsored <= 5 ? `Top ${ranking.sponsored}` : `#${ranking.sponsored}`) : "—"}
+            <div className={styles["rank-sub"]}>
+                {nicheSize > 0 ? `of ${nicheSize} business${nicheSize === 1 ? "" : "es"} · ` : ""}
+                {ranking?.category ?? ""}
             </div>
-            <div className={styles["rank-sub"]}>within this niche</div>
+            </div>
+            <div className={styles["rank-col"]}>
+            <div className={styles["rank-tag"]}>With Sponsorship</div>
+            <div className={`${styles["rank-number"]} ${styles["rank-number-green"]}`} style={ranking?.sponsored ? undefined : { fontSize: "1.1rem" }}>
+                {ranking?.sponsored ? (ranking.sponsored <= 5 ? `Top ${ranking.sponsored}` : `#${ranking.sponsored}`) : activeSponsorships.length > 0 ? "—" : "Not sponsored yet"}
+              </div>
+              <div className={styles["rank-sub"]}>{ranking?.sponsored ? "within this niche" : "sponsored spots show first"}</div>
           </div>
         </div>
 
@@ -1428,11 +1442,12 @@ export default function InsightPage() {
           <div className={styles["rank-right-label"]}>{ranking?.sponsored ? `🏆 Top ${ranking.sponsored}` : "—"}</div>
         </div>
 
+        <p className={styles["rank-note"]}>{rankNote}</p>
+        {smallNiche && (
         <p className={styles["rank-note"]}>
-          {typeof ranking?.current === "number" && ranking.current <= 10
-            ? "You're doing great! Sponsor your business to reach Top 5."
-            : "Sponsor your business to move up in search results and reach more customers."}
-        </p>
+        Only a few businesses are listed in this niche so far. Your rank will change as more join.
+          </p>
+          )}
 
         <div className={styles["rank-actions"]}>
           <button type="button" className={styles["how-it-works-btn"]} onClick={() => setRankingFactorsModalOpen(true)}>
