@@ -20,7 +20,7 @@ const FAQS = [
   { q: "13. Does Spotlight handle payments or deliveries?", a: "No. Spotlight is a discovery platform — we connect customers with businesses, but all transactions, pricing, and delivery arrangements happen directly between you and your customer." },
   { q: "14. What if I have an issue with a vendor?", a: "You can report concerns through our Contact page or use the feedback form. While Spotlight is not a party to transactions, we take reports seriously and will review them." },
   { q: "15. How secure is my information on Spotlight?", a: "We only collect information necessary to display your listing and operate the platform. Payment card numbers are never stored on Spotlight — payments are processed securely through Paystack. Spotlight will never ask for your password, BVN, or NIN." },
-  { q: "16. Still have a question?", a: "We're happy to help. Reach us via WhatsApp at 0901-208-5744, email us at support@spotlightdirectories.com, or use the Contact page. We're online Monday–Saturday, 9am–6pm." },
+  { q: "16. Still have a question?", a: "We're happy to help. Reach us via WhatsApp at 0906-713-7868, email us at support@spotlightdirectories.com, or use the Contact page. We're online Monday–Saturday, 9am–6pm." },
 ];
 
 export default function FAQPage() {

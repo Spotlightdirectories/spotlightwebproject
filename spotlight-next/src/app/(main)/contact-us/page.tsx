@@ -41,7 +41,7 @@ export default function ContactPage() {
         <section className={styles.hero}>
           <h1>Contact Spotlight</h1>
           <p>Need help or have a question? Our team is happy to assist you. Send us a message or reach us faster via WhatsApp.</p>
-          <a href="https://wa.me/2349012085744" className={styles.whatsappBtn}>Chat with us on WhatsApp</a>
+          <a href="https://wa.me/2349067137868" className={styles.whatsappBtn}>Chat with us on WhatsApp</a>
         </section>
 
         {/* MAIN */}
@@ -102,7 +102,7 @@ export default function ContactPage() {
           </div>
           <div className={styles.spotRight}>
             <p><i className="fa-solid fa-envelope"></i> <a href="mailto:support@spotlightdirectories.com">support@spotlightdirectories.com</a></p>
-            <p><i className="fa-brands fa-whatsapp"></i> <a href="https://wa.me/2349012085744">WhatsApp Only: 0901-208-5744</a></p>
+            <p><i className="fa-brands fa-whatsapp"></i> <a href="https://wa.me/2349067137868">WhatsApp Only: 0906-713-7868</a></p>
             <p><i className="fa-solid fa-globe"></i> <a href="https://www.spotlightdirectories.com">www.spotlightdirectories.com</a></p>
             <p><i className="fa-solid fa-location-dot"></i> 3 Alafia Lane, Shomolu, Lagos</p>
           </div>

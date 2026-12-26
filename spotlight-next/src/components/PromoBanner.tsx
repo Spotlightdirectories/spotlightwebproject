@@ -66,8 +66,8 @@ export default function PromoBanner() {
 
         <div className={styles.contactBlock}>
           <p className={styles.contactHeading}>Ready to be seen?</p>
-          <a href="https://wa.me/2349012085744" target="_blank" rel="noopener noreferrer" className={styles.contactLine}>
-            <i className="fa-brands fa-whatsapp"></i> 0901 208 5744 <span className={styles.waOnly}>(WhatsApp Only)</span>
+          <a href="https://wa.me/2349067137868" target="_blank" rel="noopener noreferrer" className={styles.contactLine}>
+            <i className="fa-brands fa-whatsapp"></i> 0906 713 7868 <span className={styles.waOnly}>(WhatsApp Only)</span>
           </a>
           <a href="mailto:support@spotlightdirectories.com" className={styles.contactLine}>
             <i className="fa-solid fa-envelope"></i> support@spotlightdirectories.com

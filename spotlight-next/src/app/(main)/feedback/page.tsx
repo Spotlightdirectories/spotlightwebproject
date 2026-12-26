@@ -99,7 +99,7 @@ export default function FeedbackPage() {
             <p>Your thoughts help us build a better platform for every Nigerian business. Whether it's a suggestion, a report, or a compliment — we genuinely want to hear from you.</p>
             <p className={styles.directContact}>
               Prefer to reach us directly?{" "}
-              <a href="https://wa.me/2349012085744">WhatsApp us</a> or email{" "}
+              <a href="https://wa.me/2349067137868">WhatsApp us</a> or email{" "}
               <a href="mailto:support@spotlightdirectories.com">support@spotlightdirectories.com</a>
             </p>
           </div>
