@@ -242,7 +242,7 @@ export default function SponsorshipsTab({ currentRole }: { currentRole: AdminRol
 
   return (
     <div>
-      <h1 className="adm-section-heading">Pending Sponsorships</h1>
+      <h1 className="adm-section-heading">Sponsorship Approvals</h1>
       <div className="adm-table-wrap">
         <table className="adm-table">
           <thead>

@@ -345,7 +345,7 @@ export default function PaymentsTab({ currentRole }: { currentRole: AdminRole })
 
   return (
     <div>
-      <h1 className="adm-section-heading">Pending Payments</h1>
+      <h1 className="adm-section-heading">Payment Approvals</h1>
       <div className="adm-table-wrap">
         <table className="adm-table">
           <thead>

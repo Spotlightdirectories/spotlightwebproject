@@ -158,7 +158,7 @@ export default function ListingsModerationTab(_props: { currentRole: AdminRole }
 
   return (
     <div>
-      <h1 className="adm-section-heading">Pending Listings</h1>
+      <h1 className="adm-section-heading">Wording Review</h1>
       <p style={{ color: "#64748b", fontSize: 13, marginTop: -8, marginBottom: 16 }}>
         Services/products auto-flagged because they fall under a regulated category (financial services,
         pharmaceuticals, security, fuel, alcohol, betting, etc). Approve if the vendor is legitimately entitled

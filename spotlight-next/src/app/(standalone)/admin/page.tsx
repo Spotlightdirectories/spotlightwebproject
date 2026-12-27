@@ -19,7 +19,7 @@
 // time in follow-up work, same pattern used for the vendor dashboard.
 // ===============================================================
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { adminSupabase, getAdminSession, clearAdminSession, type AdminRole, type AdminSession } from "@/lib/adminSupabase";
 
@@ -64,9 +64,12 @@ type TabKey =
   | "quoteQuestions"
   | "contentReports";
 
+type TabGroup = "Vendors" | "Payments" | "Partners" | "Staff & Security";
+
 type TabDef = {
   key: TabKey;
   label: string;
+  group: TabGroup;
   icon: string;
   roles: AdminRole[];
   Component: (props: { currentRole: AdminRole }) => React.ReactElement;
@@ -75,25 +78,29 @@ type TabDef = {
 // Order + role gating ported 1:1 from admin-payments.html's
 // data-roles attributes.
 const TABS: TabDef[] = [
-  { key: "staff", label: "Staff Management", icon: "fa-solid fa-shield-halved", roles: ["super_admin"], Component: StaffTab },
-  { key: "securityLog", label: "Security Log", icon: "fa-solid fa-shield-halved", roles: ["super_admin"], Component: SecurityLogTab },
-  { key: "removalReview", label: "Removal Review", icon: "fa-solid fa-user-slash", roles: ["super_admin", "admin"], Component: RemovalReviewTab },
-  { key: "referralRewards", label: "Referral Rewards", icon: "fa-solid fa-gift", roles: ["super_admin", "admin"], Component: ReferralRewardsTab },
-  { key: "payments", label: "Pending Payments", icon: "fa-solid fa-money-check-dollar", roles: ["super_admin", "admin", "finance_admin"], Component: PaymentsTab },
-  { key: "sponsorships", label: "Pending Sponsorships", icon: "fa-solid fa-bullhorn", roles: ["super_admin", "admin", "finance_admin"], Component: SponsorshipsTab },
-  { key: "verifications", label: "Pending Verifications", icon: "fa-solid fa-certificate", roles: ["super_admin", "admin", "verification_admin"], Component: VerificationsTab },
-  { key: "listingsModeration", label: "Pending Listings", icon: "fa-solid fa-flag", roles: ["super_admin", "admin"], Component: ListingsModerationTab },
-  { key: "mediaReview", label: "Media Review", icon: "fa-solid fa-photo-film", roles: ["super_admin", "admin"], Component: MediaReviewTab },
-  { key: "partnerApprovals", label: "Pending Partner Approvals", icon: "fa-solid fa-handshake", roles: ["super_admin", "admin"], Component: PartnerApprovalsTab },
-  { key: "partnerHistory", label: "Partner History", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin"], Component: PartnerHistoryTab },
-  { key: "commissions", label: "Commissions", icon: "fa-solid fa-sack-dollar", roles: ["super_admin", "admin", "finance_admin"], Component: CommissionsTab },
-  { key: "freeVendorClaims", label: "Free-Vendor Claims", icon: "fa-solid fa-store", roles: ["super_admin", "admin", "finance_admin"], Component: FreeVendorClaimsTab },
-  { key: "zonalRoles", label: "Zonal Partners", icon: "fa-solid fa-map-location-dot", roles: ["super_admin", "admin"], Component: ZonalRolesTab },
-  { key: "paymentHistory", label: "Payment History", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin", "finance_admin"], Component: PaymentHistoryTab },
-  { key: "sponsorshipHistory", label: "Sponsorship History", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin", "finance_admin"], Component: SponsorshipHistoryTab },
-  { key: "verificationHistory", label: "Verification History", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin", "verification_admin"], Component: VerificationHistoryTab },
-  { key: "quoteQuestions", label: "Quote Questions", icon: "fa-solid fa-file-invoice-dollar", roles: ["super_admin", "admin"], Component: QuoteQuestionsTab },
-  { key: "contentReports", label: "Reported Content", icon: "fa-solid fa-triangle-exclamation", roles: ["super_admin", "admin"], Component: ContentReportsTab },
+  // ---- Vendors ----
+  { key: "verifications", label: "Verification Requests", group: "Vendors", icon: "fa-solid fa-certificate", roles: ["super_admin", "admin", "verification_admin"], Component: VerificationsTab },
+  { key: "verificationHistory", label: "Verification History", group: "Vendors", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin", "verification_admin"], Component: VerificationHistoryTab },
+  { key: "listingsModeration", label: "Wording Review", group: "Vendors", icon: "fa-solid fa-flag", roles: ["super_admin", "admin"], Component: ListingsModerationTab },
+  { key: "mediaReview", label: "Media Review", group: "Vendors", icon: "fa-solid fa-photo-film", roles: ["super_admin", "admin"], Component: MediaReviewTab },
+  { key: "contentReports", label: "Reported Content", group: "Vendors", icon: "fa-solid fa-triangle-exclamation", roles: ["super_admin", "admin"], Component: ContentReportsTab },
+  { key: "removalReview", label: "Removal Review", group: "Vendors", icon: "fa-solid fa-user-slash", roles: ["super_admin", "admin"], Component: RemovalReviewTab },
+  { key: "quoteQuestions", label: "Quote Questions", group: "Vendors", icon: "fa-solid fa-file-invoice-dollar", roles: ["super_admin", "admin"], Component: QuoteQuestionsTab },
+  // ---- Payments ----
+  { key: "payments", label: "Payment Approvals", group: "Payments", icon: "fa-solid fa-money-check-dollar", roles: ["super_admin", "admin", "finance_admin"], Component: PaymentsTab },
+  { key: "paymentHistory", label: "Payment History", group: "Payments", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin", "finance_admin"], Component: PaymentHistoryTab },
+  { key: "sponsorships", label: "Sponsorship Approvals", group: "Payments", icon: "fa-solid fa-bullhorn", roles: ["super_admin", "admin", "finance_admin"], Component: SponsorshipsTab },
+  { key: "sponsorshipHistory", label: "Sponsorship History", group: "Payments", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin", "finance_admin"], Component: SponsorshipHistoryTab },
+  { key: "freeVendorClaims", label: "Free-Vendor Claims", group: "Payments", icon: "fa-solid fa-store", roles: ["super_admin", "admin", "finance_admin"], Component: FreeVendorClaimsTab },
+  // ---- Partners ----
+  { key: "partnerApprovals", label: "Partner Applications", group: "Partners", icon: "fa-solid fa-handshake", roles: ["super_admin", "admin"], Component: PartnerApprovalsTab },
+  { key: "partnerHistory", label: "Partner History", group: "Partners", icon: "fa-solid fa-clock-rotate-left", roles: ["super_admin", "admin"], Component: PartnerHistoryTab },
+  { key: "zonalRoles", label: "Zonal Partners", group: "Partners", icon: "fa-solid fa-map-location-dot", roles: ["super_admin", "admin"], Component: ZonalRolesTab },
+  { key: "commissions", label: "Commissions", group: "Partners", icon: "fa-solid fa-sack-dollar", roles: ["super_admin", "admin", "finance_admin"], Component: CommissionsTab },
+  { key: "referralRewards", label: "Referral Rewards", group: "Partners", icon: "fa-solid fa-gift", roles: ["super_admin", "admin"], Component: ReferralRewardsTab },
+  // ---- Staff & Security ----
+  { key: "staff", label: "Staff Management", group: "Staff & Security", icon: "fa-solid fa-shield-halved", roles: ["super_admin"], Component: StaffTab },
+  { key: "securityLog", label: "Security Log", group: "Staff & Security", icon: "fa-solid fa-shield-halved", roles: ["super_admin"], Component: SecurityLogTab },
 ];
 
 const ROLE_LABELS: Record<AdminRole, string> = {
@@ -247,19 +254,34 @@ export default function AdminDashboardPage() {
       <div className="adm-body">
         {/* SIDEBAR */}
         <aside className={`adm-sidebar${mobileSidebarOpen ? " active" : ""}`}>
-          {visibleTabs.map((tab) => (
-            <button
-              key={tab.key}
-              className={`adm-nav-item${activeTab === tab.key ? " active" : ""}`}
-              onClick={() => {
-                setActiveTab(tab.key);
-                setMobileSidebarOpen(false);
-              }}
-            >
-              <i className={tab.icon}></i>
-              {tab.label}
-              {badgeFor(tab.key) > 0 && <span style={{ ...redBadge, marginLeft: 8 }}>{badgeFor(tab.key)}</span>}
-            </button>
+          {visibleTabs.map((tab, i) => (
+            <Fragment key={tab.key}>
+              {(i === 0 || visibleTabs[i - 1].group !== tab.group) && (
+                <div
+                  style={{
+                    fontSize: "0.68rem",
+                    fontWeight: 700,
+                    letterSpacing: "0.08em",
+                    textTransform: "uppercase",
+                    color: "#8a8f98",
+                    padding: i === 0 ? "4px 16px 6px" : "18px 16px 6px",
+                  }}
+                >
+                  {tab.group}
+                </div>
+              )}
+              <button
+                className={`adm-nav-item${activeTab === tab.key ? " active" : ""}`}
+                onClick={() => {
+                  setActiveTab(tab.key);
+                  setMobileSidebarOpen(false);
+                }}
+              >
+                <i className={tab.icon}></i>
+                {tab.label}
+                {badgeFor(tab.key) > 0 && <span style={{ ...redBadge, marginLeft: 8 }}>{badgeFor(tab.key)}</span>}
+              </button>
+            </Fragment>
           ))}
         </aside>
 

@@ -182,7 +182,7 @@ export default function MediaReviewTab({ currentRole }: { currentRole: AdminRole
         AI check thought may be explicit or suggestive (swimwear and similar items can appear here). Please decide within
         24 hours. Pictures are blurred until you press <strong>Show</strong>. This tab is for <strong>pictures and
         videos</strong> only. Items held because of their wording (regulated categories) are in the{" "}
-        <strong>Pending Listings</strong> tab.
+        <strong>Wording Review</strong> tab.
       </p>
       <p className="adm-section-note">
         Show:{" "}

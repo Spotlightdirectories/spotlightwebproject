@@ -195,7 +195,7 @@ export default function PartnerApprovalsTab({ currentRole }: { currentRole: Admi
 
   return (
     <div>
-      <h1 className="adm-section-heading">Pending Partner Approvals</h1>
+      <h1 className="adm-section-heading">Partner Applications</h1>
       <div className="adm-table-wrap">
         <table className="adm-table">
           <thead>

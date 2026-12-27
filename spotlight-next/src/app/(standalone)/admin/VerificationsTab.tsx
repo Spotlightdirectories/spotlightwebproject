@@ -279,7 +279,7 @@ export default function VerificationsTab({ currentRole }: { currentRole: AdminRo
 
   return (
     <div>
-      <h1 className="adm-section-heading">Pending Badge Verifications</h1>
+      <h1 className="adm-section-heading">Verification Requests</h1>
       <div className="adm-table-wrap">
         <table className="adm-table">
           <thead>
