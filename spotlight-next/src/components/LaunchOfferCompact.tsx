@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import styles from "./LaunchOfferCompact.module.css";
 
 // Compact launch-offer card for the vendor dashboard. 3 free months on any
-// yearly plan (new or renewal) paid up to the end of 31 Dec 2026, Lagos time.
+// yearly plan (new or renewal) paid up to the end of 31 Mar 2027, Lagos time.
 // Must match compute_plan_expiry() in the database. Hides itself after the end.
-const OFFER_END_MS = new Date("2027-01-01T00:00:00+01:00").getTime();
+const OFFER_END_MS = new Date("2027-04-01T00:00:00+01:00").getTime();
 
 export default function LaunchOfferCompact({ onUpgrade }: { onUpgrade: () => void }) {
   const [now, setNow] = useState<number | null>(null);
@@ -25,7 +25,7 @@ export default function LaunchOfferCompact({ onUpgrade }: { onUpgrade: () => voi
     <div className={styles.box}>
       <span className={styles.icon}><i className="fa-solid fa-gift"></i></span>
       <div className={styles.text}>
-        <p className={styles.kicker}>Launch offer · ends 31 Dec 2026</p>
+        <p className={styles.kicker}>Launch offer · ends 31 Mar 2027</p>
         <p className={styles.main}>Pay for 12 months, get <b>15</b> — <b>3 months FREE</b> on any yearly plan</p>
         <p className={styles.small}>
           Works for upgrades and renewals · about 40% cheaper per month than paying monthly

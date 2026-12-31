@@ -51,10 +51,10 @@ import styles from "./getlisted.module.css";
 
 // ---------------------------------------------------------------
 // LAUNCH OFFER BANNER — 3 free months on any yearly plan paid up to the
-// end of 31 Dec 2026 (Lagos time). Live countdown; removes itself once
+// end of 31 Mar 2027 (Lagos time). Live countdown; removes itself once
 // the offer is over. Must match compute_plan_expiry() in the database.
 // ---------------------------------------------------------------
-const OFFER_END_MS = new Date("2027-01-01T00:00:00+01:00").getTime();
+const OFFER_END_MS = new Date("2027-04-01T00:00:00+01:00").getTime();
 
 function LaunchOffer({ showFullGrid }: { showFullGrid: boolean }) {
   const [now, setNow] = useState<number | null>(null);
@@ -78,14 +78,14 @@ function LaunchOffer({ showFullGrid }: { showFullGrid: boolean }) {
     <div className={styles.offer}>
       <div className={styles.offerTop}>
         <span className={styles.offerGift}><i className="fa-solid fa-gift"></i></span>
-        <span className={styles.offerKicker}>Launch offer · ends 31 December 2026</span>
+        <span className={styles.offerKicker}>Launch offer · ends 31 March 2027</span>
       </div>
 
       <h2 className={styles.offerTitle}>
         Pay for 12 months. <span className={styles.offerHighlight}>Get 15.</span>
       </h2>
       <p className={styles.offerSub}>
-        <strong>3 months FREE</strong> on every yearly plan — Standard, Enterprise or Elite — when you pay on or before <strong>31/12/2026</strong>.
+        <strong>3 months FREE</strong> on every yearly plan — Standard, Enterprise or Elite — when you pay on or before <strong>31/03/2027</strong>.
       </p>
 
       {left !== null && (
@@ -109,7 +109,7 @@ function LaunchOffer({ showFullGrid }: { showFullGrid: boolean }) {
       ) : (
         <a href="/signup" className={styles.offerBtn}>Get listed free — then upgrade to claim your 3 months</a>
       )}
-      <p className={styles.offerFine}>Applies to any yearly plan paid up to 31 Dec 2026. Monthly plans are not included.</p>
+      <p className={styles.offerFine}>Applies to any yearly plan paid up to 31 Mar 2027. Monthly plans are not included.</p>
     </div>
   );
 }

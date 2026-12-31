@@ -120,13 +120,13 @@ export default function HomePage() {
   const [isPaused, setIsPaused] = useState(false);
 
   // Launch offer banner: 3 free months on yearly plans paid up to the end of
-  // 31 Dec 2026 (Lagos time). Hidden automatically once the offer ends.
+  // 31 Mar 2027 (Lagos time). Hidden automatically once the offer ends.
   const [offerDaysLeft, setOfferDaysLeft] = useState<number | null>(null);
   const [offerEnded, setOfferEnded] = useState(false);
   // Hidden from existing logged-in vendors; they see the offer on their dashboard.
   const isVendor = useIsLoggedInVendor();
   useEffect(() => {
-    const end = new Date("2027-01-01T00:00:00+01:00").getTime();
+    const end = new Date("2027-04-01T00:00:00+01:00").getTime();
     const left = Math.ceil((end - Date.now()) / (24 * 60 * 60 * 1000));
     if (left <= 0) setOfferEnded(true);
     else setOfferDaysLeft(left);
@@ -308,7 +308,7 @@ export default function HomePage() {
                 <span className={styles.ldBonusKicker}>Launch offer</span>
                 <span className={styles.ldBonusMain}>Get <b>3 months FREE</b> on any yearly plan</span>
                 <span className={styles.ldBonusSmall}>
-                  Pay before 31 Dec 2026{offerDaysLeft !== null ? ` · only ${offerDaysLeft} day${offerDaysLeft === 1 ? "" : "s"} left` : ""}
+                  Pay before 31 Mar 2027{offerDaysLeft !== null ? ` · only ${offerDaysLeft} day${offerDaysLeft === 1 ? "" : "s"} left` : ""}
                 </span>
               </span>
             </a>

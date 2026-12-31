@@ -165,7 +165,7 @@ export default function PaymentsTab({ currentRole }: { currentRole: AdminRole })
         : new Date(new Date(now).setFullYear(new Date(now).getFullYear() + 1));
 
     // Shared expiry rule in the database (adds the 3-month launch bonus to
-    // yearly plans paid up to 31 Dec 2026). Falls back to the plain period
+    // yearly plans paid up to 31 Mar 2027). Falls back to the plain period
     // so an approval is never blocked.
     let expiry = plainExpiry;
     try {
@@ -177,7 +177,7 @@ export default function PaymentsTab({ currentRole }: { currentRole: AdminRole })
         p_paid_at: now,
         p_payment_id: paymentId,
         // Payment date = when the vendor submitted the transfer, so a transfer made
-        // on or before 31 Dec 2026 still gets the bonus even if approved in January.
+        // on or before 31 Mar 2027 still gets the bonus even if approved in January.
         p_eligible_at: payment.created_at,
       });
       if (ruleExpiry) expiry = new Date(ruleExpiry);
