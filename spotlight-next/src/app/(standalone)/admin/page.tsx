@@ -25,6 +25,7 @@ import { adminSupabase, getAdminSession, clearAdminSession, type AdminRole, type
 
 import StaffTab from "./StaffTab";
 import SecurityLogTab from "./SecurityLogTab";
+import SendEmailTab from "./SendEmailTab";
 import RemovalReviewTab from "./RemovalReviewTab";
 import ReferralRewardsTab from "./ReferralRewardsTab";
 import PaymentsTab from "./PaymentsTab";
@@ -62,9 +63,10 @@ type TabKey =
   | "sponsorshipHistory"
   | "verificationHistory"
   | "quoteQuestions"
-  | "contentReports";
+  | "contentReports"
+  | "sendEmail";
 
-type TabGroup = "Vendors" | "Payments" | "Partners" | "Staff & Security";
+type TabGroup = "Vendors" | "Payments" | "Partners" | "Communication" | "Staff & Security";
 
 type TabDef = {
   key: TabKey;
@@ -98,6 +100,8 @@ const TABS: TabDef[] = [
   { key: "zonalRoles", label: "Zonal Partners", group: "Partners", icon: "fa-solid fa-map-location-dot", roles: ["super_admin", "admin"], Component: ZonalRolesTab },
   { key: "commissions", label: "Commissions", group: "Partners", icon: "fa-solid fa-sack-dollar", roles: ["super_admin", "admin", "finance_admin"], Component: CommissionsTab },
   { key: "referralRewards", label: "Referral Rewards", group: "Partners", icon: "fa-solid fa-gift", roles: ["super_admin", "admin"], Component: ReferralRewardsTab },
+  // ---- Communication ----
+  { key: "sendEmail", label: "Send Email to Group", group: "Communication", icon: "fa-solid fa-paper-plane", roles: ["super_admin"], Component: SendEmailTab },
   // ---- Staff & Security ----
   { key: "staff", label: "Staff Management", group: "Staff & Security", icon: "fa-solid fa-shield-halved", roles: ["super_admin"], Component: StaffTab },
   { key: "securityLog", label: "Security Log", group: "Staff & Security", icon: "fa-solid fa-shield-halved", roles: ["super_admin"], Component: SecurityLogTab },
