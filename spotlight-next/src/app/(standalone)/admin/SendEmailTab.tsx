@@ -70,7 +70,7 @@ const field: React.CSSProperties = {
   border: "1px solid #333", borderRadius: 6, fontSize: 14, fontFamily: "inherit",
 };
 const label: React.CSSProperties = { display: "block", fontSize: 12, fontWeight: 700, margin: "14px 0 6px", opacity: 0.85 };
-const smallLabel: React.CSSProperties = { display: "block", fontSize: 12, margin: "10px 0 4px", opacity: 0.8 };
+const smallLabel: React.CSSProperties = { display: "block", fontSize: 12, fontWeight: 700, margin: "10px 0 4px", opacity: 0.85 };
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
@@ -319,7 +319,7 @@ export default function SendEmailTab(_props: { currentRole: AdminRole }) {
       </div>
 
       {style !== "plain" && (
-        <div style={{ marginTop: 12, padding: "4px 14px 14px", border: "1px solid #333", borderRadius: 8, background: "#0c0c0c" }}>
+        <div style={{ marginTop: 12, padding: "4px 14px 14px", border: "1px solid #cbd5e1", borderRadius: 8 }}>
           {usesLabel && (
             <>
               <label style={smallLabel}>
