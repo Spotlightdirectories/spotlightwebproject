@@ -123,6 +123,8 @@ export default function AdminDashboardPage() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   // Red-badge counts (2026-12-26): items waiting for an admin decision.
   const [counts, setCounts] = useState<Record<string, number>>({});
+  // Which sidebar groups are open (click a group heading to open/close it).
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
 
   // ---------------------------------------------------------------
   // AUTH GUARD — same as production: no valid admin_session in
@@ -149,6 +151,14 @@ export default function AdminDashboardPage() {
       setActiveTab(visibleTabs[0].key);
     }
   }, [visibleTabs, activeTab]);
+
+  // The group holding the current page is always opened, so you never
+  // land on a page whose group is folded away (also when the bell jumps you).
+  useEffect(() => {
+    if (!activeTab) return;
+    const g = TABS.find((t) => t.key === activeTab)?.group;
+    if (g) setOpenGroups((prev) => (prev.includes(g) ? prev : [...prev, g]));
+  }, [activeTab]);
 
   // Counts of items waiting for an admin, per tab. One database function
   // (admin_attention_counts) answers for the signed-in role, so each admin
@@ -185,6 +195,9 @@ export default function AdminDashboardPage() {
   }
 
   const ActiveComponent = visibleTabs.find((t) => t.key === activeTab)?.Component;
+  const groupNames = Array.from(new Set(visibleTabs.map((t) => t.group)));
+  const toggleGroup = (g: string) =>
+    setOpenGroups((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]));
 
   // Only tabs this role can open are counted, so the bell total always
   // equals the sum of the red numbers in the side menu.
@@ -258,35 +271,58 @@ export default function AdminDashboardPage() {
       <div className="adm-body">
         {/* SIDEBAR */}
         <aside className={`adm-sidebar${mobileSidebarOpen ? " active" : ""}`}>
-          {visibleTabs.map((tab, i) => (
-            <Fragment key={tab.key}>
-              {(i === 0 || visibleTabs[i - 1].group !== tab.group) && (
-                <div
+          {groupNames.map((g, gi) => {
+            const groupTabs = visibleTabs.filter((t) => t.group === g);
+            const open = openGroups.includes(g);
+            const groupBadge = groupTabs.reduce((sum, t) => sum + badgeFor(t.key), 0);
+            return (
+              <Fragment key={g}>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => toggleGroup(g)}
                   style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    width: "100%",
+                    background: "transparent",
+                    border: "none",
+                    cursor: "pointer",
+                    textAlign: "left",
+                    fontFamily: "inherit",
                     fontSize: "0.68rem",
                     fontWeight: 700,
                     letterSpacing: "0.08em",
                     textTransform: "uppercase",
                     color: "#8a8f98",
-                    padding: i === 0 ? "4px 16px 6px" : "18px 16px 6px",
+                    padding: gi === 0 ? "4px 16px 6px" : "14px 16px 6px",
                   }}
                 >
-                  {tab.group}
-                </div>
-              )}
-              <button
-                className={`adm-nav-item${activeTab === tab.key ? " active" : ""}`}
-                onClick={() => {
-                  setActiveTab(tab.key);
-                  setMobileSidebarOpen(false);
-                }}
-              >
-                <i className={tab.icon}></i>
-                {tab.label}
-                {badgeFor(tab.key) > 0 && <span style={{ ...redBadge, marginLeft: 8 }}>{badgeFor(tab.key)}</span>}
-              </button>
-            </Fragment>
-          ))}
+                  <span>{g}</span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    {!open && groupBadge > 0 && <span style={redBadge}>{groupBadge}</span>}
+                    <i className={`fa-solid fa-chevron-${open ? "up" : "down"}`} style={{ fontSize: "0.6rem" }}></i>
+                  </span>
+                </button>
+                {open &&
+                  groupTabs.map((tab) => (
+                    <button
+                      key={tab.key}
+                      className={`adm-nav-item${activeTab === tab.key ? " active" : ""}`}
+                      onClick={() => {
+                        setActiveTab(tab.key);
+                        setMobileSidebarOpen(false);
+                      }}
+                    >
+                      <i className={tab.icon}></i>
+                      {tab.label}
+                      {badgeFor(tab.key) > 0 && <span style={{ ...redBadge, marginLeft: 8 }}>{badgeFor(tab.key)}</span>}
+                    </button>
+                  ))}
+              </Fragment>
+            );
+          })}
         </aside>
 
         {mobileSidebarOpen && (

@@ -165,6 +165,9 @@ export default function SendEmailTab(_props: { currentRole: AdminRole }) {
       <input style={field} value={subject} maxLength={150} onChange={(e) => setSubject(e.target.value)} placeholder="For example: Our Android app is now on Google Play" />
 
       <label style={label}>3. Message (paste it here)</label>
+      <p style={{ fontSize: 12, opacity: 0.8, margin: "0 0 8px" }}>
+        Don&apos;t type a greeting. &quot;Hello &lt;first name&gt;,&quot; is added automatically at the top. To put a person&apos;s name inside your own text, type {"{name}"} with curly brackets.
+      </p>
       <textarea
         style={{ ...field, minHeight: 200, resize: "vertical" }}
         value={message}
@@ -208,7 +211,7 @@ export default function SendEmailTab(_props: { currentRole: AdminRole }) {
       {!tested && <p style={{ fontSize: 12, opacity: 0.7, margin: "8px 0 0" }}>The send button unlocks after you send yourself a test of this exact message. Change anything and you need a new test.</p>}
 
       {info && (
-        <p style={{ marginTop: 14, padding: "10px 14px", borderRadius: 8, fontSize: 13, background: info.kind === "ok" ? "#052e16" : "#450a0a", border: `1px solid ${info.kind === "ok" ? "#16a34a" : "#dc2626"}` }}>
+        <p style={{ marginTop: 14, padding: "10px 14px", borderRadius: 8, fontSize: 13, color: info.kind === "ok" ? "#bbf7d0" : "#fecaca", background: info.kind === "ok" ? "#052e16" : "#450a0a", border: `1px solid ${info.kind === "ok" ? "#16a34a" : "#dc2626"}` }}>
           {info.text}
         </p>
       )}
