@@ -13,10 +13,11 @@
 // Vendors who switched off Email Notifications are already left out.
 // ===============================================================
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { adminSupabase, type AdminRole } from "@/lib/adminSupabase";
 
 type Counts = Record<string, number>;
+type Detail = { message: string | null; button_label: string | null; button_url: string | null } | "missing";
 type LogRow = {
   id: string;
   created_at: string;
@@ -71,6 +72,9 @@ export default function SendEmailTab(_props: { currentRole: AdminRole }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState<"" | "test" | "send">("");
   const [info, setInfo] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  // Recent sends: which row is opened, and the content of rows already opened.
+  const [openId, setOpenId] = useState<string>("");
+  const [details, setDetails] = useState<Record<string, Detail>>({});
 
   const contentKey = JSON.stringify([subject.trim(), message.trim(), buttonLabel.trim(), buttonUrl.trim()]);
   const tested = testedKey === contentKey;
@@ -101,6 +105,29 @@ export default function SendEmailTab(_props: { currentRole: AdminRole }) {
     return "";
   };
 
+  const toggleRow = async (id: string) => {
+    if (openId === id) {
+      setOpenId("");
+      return;
+    }
+    setOpenId(id);
+    if (details[id]) return;
+    const { data, error } = await adminSupabase.rpc("admin_email_log_detail", { p_id: id });
+    setDetails((d) => ({ ...d, [id]: error || !data ? "missing" : (data as Detail) }));
+  };
+
+  // Put an old message back into the form (it still needs a fresh test before it can be sent).
+  const reuse = (r: LogRow, d: Exclude<Detail, "missing">) => {
+    setGroup(r.group_key);
+    setSubject(r.subject);
+    setMessage(d.message ?? "");
+    setButtonLabel(d.button_label ?? "");
+    setButtonUrl(d.button_url ?? "");
+    setTestedKey("");
+    setInfo({ kind: "ok", text: "Message copied into the form. Send yourself a new test before you can send it." });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const call = async (mode: "test" | "send") => {
     const problem = formProblem();
     if (problem) return setInfo({ kind: "err", text: problem });
@@ -125,6 +152,12 @@ export default function SendEmailTab(_props: { currentRole: AdminRole }) {
         text: `Sent to ${data.sent} of ${data.recipients} people in ${groupLabel(group)}${data.failed ? ` (${data.failed} could not be sent)` : ""}.`,
       });
       setTestedKey("");
+      // Clear the form so a finished send can never be mistaken for a new draft.
+      setSubject("");
+      setMessage("");
+      setButtonLabel("");
+      setButtonUrl("");
+      setGroup("");
     }
     load();
   };
@@ -216,7 +249,8 @@ export default function SendEmailTab(_props: { currentRole: AdminRole }) {
         </p>
       )}
 
-      <h2 style={{ fontSize: 16, margin: "36px 0 10px" }}>Recent sends</h2>
+      <h2 style={{ fontSize: 16, margin: "36px 0 4px" }}>Recent sends</h2>
+      <p style={{ fontSize: 12, opacity: 0.7, margin: "0 0 10px" }}>Click a row to see exactly what was sent.</p>
       <div className="adm-table-wrap">
         <table className="adm-table">
           <thead>
@@ -228,16 +262,49 @@ export default function SendEmailTab(_props: { currentRole: AdminRole }) {
             {log.length === 0 ? (
               <tr><td colSpan={6} className="adm-empty-cell">Nothing sent yet.</td></tr>
             ) : (
-              log.map((r) => (
-                <tr key={r.id}>
-                  <td>{new Date(r.created_at).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" })}</td>
-                  <td>{r.sent_by_email}</td>
-                  <td>{groupLabel(r.group_key)}</td>
-                  <td>{r.subject}</td>
-                  <td>{r.is_test ? "Test" : "Real send"}</td>
-                  <td>{r.sent_count} of {r.recipient_count}{r.failed_count ? ` (${r.failed_count} failed)` : ""}</td>
-                </tr>
-              ))
+              log.map((r) => {
+                const isOpen = openId === r.id;
+                const d = details[r.id];
+                return (
+                  <Fragment key={r.id}>
+                    <tr onClick={() => toggleRow(r.id)} style={{ cursor: "pointer", background: isOpen ? "rgba(230,194,0,0.12)" : undefined }}>
+                      <td>{new Date(r.created_at).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" })}</td>
+                      <td>{r.sent_by_email}</td>
+                      <td>{groupLabel(r.group_key)}</td>
+                      <td>{isOpen ? "▾ " : "▸ "}{r.subject}</td>
+                      <td>{r.is_test ? "Test" : "Real send"}</td>
+                      <td>{r.sent_count} of {r.recipient_count}{r.failed_count ? ` (${r.failed_count} failed)` : ""}</td>
+                    </tr>
+                    {isOpen && (
+                      <tr>
+                        <td colSpan={6} style={{ background: "#111", color: "#fff", padding: 16 }}>
+                          {!d ? (
+                            <span style={{ opacity: 0.7 }}>Loading…</span>
+                          ) : d === "missing" || !d.message ? (
+                            <span style={{ opacity: 0.8 }}>The text of this one was not saved (it was sent before history was added).</span>
+                          ) : (
+                            <div>
+                              <div style={{ fontSize: 12, opacity: 0.75, marginBottom: 8 }}>
+                                {r.is_test ? "Test sent only to " + (r.sent_by_email ?? "the admin") : `Sent to ${r.sent_count} of ${r.recipient_count} people in ${groupLabel(r.group_key)}`}
+                              </div>
+                              <div style={{ fontWeight: 700, marginBottom: 8 }}>{r.subject}</div>
+                              <div style={{ whiteSpace: "pre-wrap", fontSize: 14, lineHeight: 1.6, background: "#1b1b1b", borderRadius: 8, padding: 14 }}>{d.message}</div>
+                              {d.button_label && d.button_url && (
+                                <div style={{ fontSize: 13, marginTop: 10 }}>
+                                  Button: <strong>{d.button_label}</strong> → <span style={{ opacity: 0.85, wordBreak: "break-all" }}>{d.button_url}</span>
+                                </div>
+                              )}
+                              <button type="button" className="adm-btn" style={{ marginTop: 12, background: "#e6c200", color: "#000", padding: "8px 14px", fontSize: 12 }} onClick={() => reuse(r, d)}>
+                                Use this message again
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })
             )}
           </tbody>
         </table>
